@@ -21,7 +21,8 @@ import 'package:http/http.dart' as http;
 /// mood detection, and actionable feedback for journal entries.
 class AiService {
   /// OpenRouter API key for authentication
-  static const String _apiKey = 'INSERT API KEY';
+  static const String _apiKey =
+      String.fromEnvironment('OPENROUTER_API_KEY');
 
   /// Static flag to track if service is initialized
   static bool _isInitialized = false;
