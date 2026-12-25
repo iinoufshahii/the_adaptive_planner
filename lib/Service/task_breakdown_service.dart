@@ -6,7 +6,7 @@ import '../models/task.dart';
 
 class TaskBreakdownService {
   static const String _apiKey =
-      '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';
+      String.fromEnvironment('OPENROUTER_API_KEY');
 
   /// Break down a complex task into smaller, manageable subtasks using AI
   static Future<List<String>> breakdownTask(String taskTitle,
