@@ -15,6 +15,7 @@ library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../utils/task_logic.dart';
 import 'model_base.dart';
 import 'subtask.dart';
 
@@ -46,6 +47,9 @@ enum TaskCategory { study, household, wellness, work, personal }
 ///
 /// Used to match tasks to user's current energy and mood state.
 enum TaskEnergyLevel { high, medium, low }
+
+/// How often a task comes back after it is completed
+enum TaskRepeat { none, daily, weekdays, weekly, monthly }
 
 /// Model representing a task with metadata, subtasks, and completion state.
 ///
@@ -88,6 +92,19 @@ class Task {
   /// List of Subtask objects that break down this task into smaller units
   final List<Subtask> subtasks;
 
+  /// When the task was ticked off. Null for open tasks and for tasks completed
+  /// before this was recorded.
+  final DateTime? completedAt;
+
+  /// How often the task comes back after it is completed
+  final TaskRepeat repeat;
+
+  /// Day of the month a monthly task was first set for
+  final int? repeatDay;
+
+  /// The follow-up task made when this one was completed, if any
+  final String? nextTaskId;
+
   /// Constructor for creating a Task instance.
   ///
   /// Parameters:
@@ -112,6 +129,10 @@ class Task {
     required this.requiredEnergy,
     this.isCompleted = false,
     this.subtasks = const [],
+    this.completedAt,
+    this.repeat = TaskRepeat.none,
+    this.repeatDay,
+    this.nextTaskId,
   });
 
   /// Converts Task object to a Map for Firestore storage.
@@ -136,6 +157,10 @@ class Task {
       'requiredEnergy': ModelUtils.enumToString(requiredEnergy),
       'isCompleted': isCompleted,
       'subtasks': subtasks.map((s) => s.toMap()).toList(),
+      'completedAt': completedAt,
+      'repeat': ModelUtils.enumToString(repeat),
+      'repeatDay': repeatDay,
+      'nextTaskId': nextTaskId,
     };
 
     // Add server timestamp for new documents (audit trail)
@@ -183,6 +208,15 @@ class Task {
               ?.map((s) => Subtask.fromMap(s as Map<String, dynamic>))
               .toList() ??
           [],
+      completedAt: map['completedAt'] == null
+          ? null
+          : ModelUtils.parseDateTime(map['completedAt']),
+      repeat: ModelUtils.stringToEnum(
+        TaskRepeat.values,
+        (map['repeat'] ?? 'none') as String,
+      ),
+      repeatDay: map['repeatDay'] as int?,
+      nextTaskId: map['nextTaskId'] as String?,
     );
   }
 
@@ -223,6 +257,76 @@ class Task {
       requiredEnergy: requiredEnergy ?? this.requiredEnergy,
       isCompleted: isCompleted ?? this.isCompleted,
       subtasks: subtasks ?? this.subtasks,
+      completedAt: completedAt,
+      repeat: repeat,
+      repeatDay: repeatDay,
+      nextTaskId: nextTaskId,
+    );
+  }
+
+  /// This task ticked off at [when], or reopened when [done] is false.
+  Task withCompletion(bool done, DateTime when, {String? nextTaskId}) => Task(
+        id: id,
+        userId: userId,
+        title: title,
+        description: description,
+        deadline: deadline,
+        priority: priority,
+        category: category,
+        requiredEnergy: requiredEnergy,
+        isCompleted: done,
+        subtasks: subtasks,
+        completedAt: done ? when : null,
+        repeat: repeat,
+        repeatDay: repeatDay,
+        nextTaskId: nextTaskId,
+      );
+
+  /// This task with the values from the edit form. Everything the form doesn't
+  /// show (subtasks, completion) is kept.
+  Task withEdits({
+    required String title,
+    required String? description,
+    required DateTime deadline,
+    required TaskPriority priority,
+    required String category,
+    required TaskEnergyLevel requiredEnergy,
+    required TaskRepeat repeat,
+  }) =>
+      Task(
+        id: id,
+        userId: userId,
+        title: title,
+        description: description,
+        deadline: deadline,
+        priority: priority,
+        category: category,
+        requiredEnergy: requiredEnergy,
+        isCompleted: isCompleted,
+        subtasks: subtasks,
+        completedAt: completedAt,
+        repeat: repeat,
+        repeatDay: deadline == this.deadline ? repeatDay : null,
+        nextTaskId: nextTaskId,
+      );
+
+  /// The fresh copy that replaces a completed repeating task, or null when the
+  /// task does not repeat.
+  Task? nextOccurrence(DateTime now) {
+    final monthDay = repeatDay ?? deadline.day;
+    final next = nextDeadline(deadline, repeat, now, monthDay: monthDay);
+    if (next == null) return null;
+    return Task(
+      userId: userId,
+      title: title,
+      description: description,
+      deadline: next,
+      priority: priority,
+      category: category,
+      requiredEnergy: requiredEnergy,
+      subtasks: subtasks.map((s) => s.copyWith(isCompleted: false)).toList(),
+      repeat: repeat,
+      repeatDay: repeat == TaskRepeat.monthly ? monthDay : null,
     );
   }
 

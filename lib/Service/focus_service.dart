@@ -1,19 +1,29 @@
 // lib/services/focus_service.dart
 
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/focus_session.dart';
 
 class FocusService {
-  final _db = FirebaseFirestore.instance;
+  final FirebaseFirestore _db;
+
+  FocusService({FirebaseFirestore? db})
+      : _db = db ?? FirebaseFirestore.instance;
 
   CollectionReference get _sessions => _db.collection('focusSessions');
   CollectionReference _userPrefs(String userId) =>
       _db.collection('users').doc(userId).collection('focusPrefs');
 
   /// Creates a new session document and returns its id.
-  Future<String> createSession(FocusSession session) async {
-    final doc = await _sessions.add(session.toMap());
+  String createSession(FocusSession session) {
+    // The id exists before the save finishes, so a session that is stopped
+    // straight away, or started offline, is still updated correctly.
+    final doc = _sessions.doc();
+    unawaited(doc.set(session.toMap()).catchError(
+        (Object e) => debugPrint('Focus session not saved: $e')));
     return doc.id;
   }
 

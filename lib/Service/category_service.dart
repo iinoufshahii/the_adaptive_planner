@@ -17,10 +17,14 @@ import 'package:flutter/foundation.dart';
 /// Categories are stored per-user in Firestore subcollections.
 class CategoryService {
   /// Firestore instance for database operations
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore _firestore;
 
   /// Firebase Auth instance for user identification
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseAuth _auth;
+
+  CategoryService({FirebaseFirestore? db, FirebaseAuth? auth})
+      : _firestore = db ?? FirebaseFirestore.instance,
+        _auth = auth ?? FirebaseAuth.instance;
 
   /// Predefined default categories available to all users
   static const List<String> defaultCategories = [
@@ -98,18 +102,7 @@ class CategoryService {
     final user = _auth.currentUser;
     if (user == null) throw Exception('User not authenticated');
 
-    // Check for duplicate category (case-insensitive)
-    final existing = await _firestore
-        .collection('users')
-        .doc(user.uid)
-        .collection('categories')
-        .where('nameLower', isEqualTo: name.toLowerCase())
-        .limit(1)
-        .get();
-
-    if (existing.docs.isNotEmpty) {
-      throw Exception('Category already exists');
-    }
+    await _checkNameIsFree(user.uid, name);
 
     // Add new category document
     await _firestore
@@ -158,6 +151,7 @@ class CategoryService {
     }
 
     final docId = snapshot.docs.first.id;
+    await _checkNameIsFree(user.uid, newName, exceptId: docId);
 
     // Update all tasks with this category
     await _updateTaskCategories(oldName, newName);
@@ -232,20 +226,32 @@ class CategoryService {
     final user = _auth.currentUser;
     if (user == null) return;
 
-    try {
-      // Find all tasks with the old category
-      final snapshot = await _firestore
-          .collection('tasks')
-          .where('userId', isEqualTo: user.uid)
-          .where('category', isEqualTo: oldName)
-          .get();
+    // Failures are passed on, so a category is never removed while tasks
+    // still use it.
+    final snapshot = await _firestore
+        .collection('tasks')
+        .where('userId', isEqualTo: user.uid)
+        .where('category', isEqualTo: oldName)
+        .get();
+    for (final doc in snapshot.docs) {
+      await doc.reference.update({'category': newName});
+    }
+  }
 
-      // Update each task to use new category
-      for (final doc in snapshot.docs) {
-        await doc.reference.update({'category': newName});
-      }
-    } catch (e) {
-      debugPrint('Error updating task categories: $e');
+  /// Throws when [name] is built in or already used, ignoring letter case.
+  Future<void> _checkNameIsFree(String uid, String name,
+      {String? exceptId}) async {
+    final lower = name.trim().toLowerCase();
+    final builtIn = [...defaultCategories, 'No Category']
+        .any((c) => c.toLowerCase() == lower);
+    final existing = await _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('categories')
+        .where('nameLower', isEqualTo: lower)
+        .get();
+    if (builtIn || existing.docs.any((d) => d.id != exceptId)) {
+      throw Exception('Category already exists');
     }
   }
 
@@ -281,6 +287,7 @@ class CategoryService {
 
       // Delete each document
       for (final doc in snapshot.docs) {
+        await _updateTaskCategories(doc['name'] as String, 'No Category');
         await doc.reference.delete();
       }
     } catch (e) {

@@ -13,8 +13,12 @@ import 'task_prioritization_service.dart';
 /// and retrieval with optional smart prioritization based on user's mood
 /// and energy levels. All tasks are scoped to the current authenticated user.
 class TaskService {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _db;
+  final FirebaseAuth _auth;
+
+  TaskService({FirebaseFirestore? db, FirebaseAuth? auth})
+      : _db = db ?? FirebaseFirestore.instance,
+        _auth = auth ?? FirebaseAuth.instance;
 
   /// Retrieves all tasks for the current user as a stream.
   ///
@@ -71,6 +75,49 @@ class TaskService {
     if (task.id == null) return;
     await _db.collection('tasks').doc(task.id).update(task.toFirestore());
   }
+
+  /// Saves only what the edit form shows. Subtasks and completion may have
+  /// changed since the form was opened, so they are left alone.
+  Future<void> updateTaskDetails(Task task) async {
+    if (task.id == null) return;
+    final data = task.toFirestore()
+      ..remove('subtasks')
+      ..remove('isCompleted')
+      ..remove('completedAt')
+      ..remove('nextTaskId');
+    await _db.collection('tasks').doc(task.id).update(data);
+  }
+
+  /// Ticks [task] off or reopens it. Completing a repeating task also adds its
+  /// next occurrence, once: reopening and completing it again adds no copy.
+  Future<void> setCompleted(Task task, bool done) async {
+    if (task.id == null) return;
+    final now = DateTime.now();
+    final batch = _db.batch();
+    var nextTaskId = task.nextTaskId;
+    if (done && !task.isCompleted && nextTaskId == null) {
+      final next = task.nextOccurrence(now);
+      if (next != null) {
+        final ref = _db.collection('tasks').doc();
+        batch.set(ref, next.toFirestore(forCreate: true));
+        nextTaskId = ref.id;
+      }
+    }
+    batch.update(_db.collection('tasks').doc(task.id), {
+      'isCompleted': done,
+      'completedAt': done ? Timestamp.fromDate(now) : null,
+      'nextTaskId': nextTaskId,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
+  }
+
+  /// Removes every subtask from a task.
+  Future<void> clearSubtasks(String taskId) =>
+      _db.collection('tasks').doc(taskId).update({
+        'subtasks': <Map<String, dynamic>>[],
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
 
   /// Update subtasks for a specific task with full Subtask objects
   Future<void> updateTaskSubtasks(

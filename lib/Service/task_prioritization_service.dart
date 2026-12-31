@@ -52,24 +52,22 @@ class TaskPrioritizationService {
     List<Task> tasks,
     String? currentMood,
     String? currentEnergyLevel,
-    DateTime? lastMoodUpdate,
-  ) {
-    print('=== Task Prioritization ===');
-    print(
-        'Tasks: ${tasks.length} | Mood: $currentMood | Energy: $currentEnergyLevel');
+    DateTime? lastMoodUpdate, {
+    DateTime? now,
+  }) {
 
     // Create a copy to avoid modifying the original list
+    final at = now ?? DateTime.now();
     final prioritizedTasks = List<Task>.from(tasks);
 
     // Sort by calculated priority score (descending)
     prioritizedTasks.sort((a, b) {
-      final scoreA = _calculateTaskScore(a, currentMood, currentEnergyLevel);
-      final scoreB = _calculateTaskScore(b, currentMood, currentEnergyLevel);
-      return scoreB.compareTo(scoreA); // Higher score first
+      final scoreA = _calculateTaskScore(a, currentMood, currentEnergyLevel, at);
+      final scoreB = _calculateTaskScore(b, currentMood, currentEnergyLevel, at);
+      final byScore = scoreB.compareTo(scoreA); // Higher score first
+      return byScore != 0 ? byScore : a.deadline.compareTo(b.deadline);
     });
 
-    print(
-        'Prioritization complete. Top task: ${prioritizedTasks.firstOrNull?.title}');
     return prioritizedTasks;
   }
 
@@ -88,6 +86,7 @@ class TaskPrioritizationService {
     Task task,
     String? currentMood,
     String? currentEnergyLevel,
+    DateTime now,
   ) {
     // Completed tasks always get lowest priority
     if (task.isCompleted) {
@@ -96,7 +95,7 @@ class TaskPrioritizationService {
 
     // Calculate individual component scores (each 0-1 range)
     final priorityScore = _priorityScores[task.priority] ?? 0.6;
-    final deadlineScore = _calculateDeadlineScore(task.deadline);
+    final deadlineScore = _calculateDeadlineScore(task.deadline, now);
     final energyFitScore = _calculateEnergyFitScore(
       task.requiredEnergy,
       currentEnergyLevel,
@@ -125,21 +124,18 @@ class TaskPrioritizationService {
   /// - No deadline: 0.1
   ///
   /// Returns: Normalized urgency score (0-1)
-  static double _calculateDeadlineScore(DateTime deadline) {
-    final now = DateTime.now();
-    final daysUntilDeadline = deadline.difference(now).inDays;
+  static double _calculateDeadlineScore(DateTime deadline, DateTime now) {
+    if (deadline.isBefore(now)) return 1.0; // Overdue
 
-    if (daysUntilDeadline < 0) {
-      return 1.0; // Overdue: maximum urgency
-    } else if (daysUntilDeadline == 0) {
-      return 1.0; // Due today: maximum urgency
-    } else if (daysUntilDeadline <= 3) {
-      return 0.8; // Due soon: high urgency
-    } else if (daysUntilDeadline <= 7) {
-      return 0.5; // Due this week: medium urgency
-    } else {
-      return 0.2; // Due later: low urgency
-    }
+    // Count calendar days, so "tomorrow" isn't "today" just because it is
+    // less than 24 hours away. UTC keeps clock changes out of the sum.
+    final days = DateTime.utc(deadline.year, deadline.month, deadline.day)
+        .difference(DateTime.utc(now.year, now.month, now.day))
+        .inDays;
+    if (days == 0) return 0.95; // Due later today
+    if (days <= 3) return 0.8; // Due soon
+    if (days <= 7) return 0.5; // Due this week
+    return 0.2; // Due later
   }
 
   /// Calculate energy fit score (0.0 - 1.0).
@@ -202,6 +198,7 @@ class TaskPrioritizationService {
     switch (mood) {
       case 'stressed':
       case 'sad':
+      case 'negative':
         // Best: low-energy tasks, second: medium-energy
         if (taskEnergyStr == 'low') return 0.8;
         if (taskEnergyStr == 'medium') return 0.5;
@@ -211,6 +208,8 @@ class TaskPrioritizationService {
       case 'happy':
       case 'energetic':
       case 'excited':
+      case 'calm':
+      case 'positive':
         // Best: high-energy tasks, second: medium-energy
         if (taskEnergyStr == 'high') return 0.9;
         if (taskEnergyStr == 'medium') return 0.6;

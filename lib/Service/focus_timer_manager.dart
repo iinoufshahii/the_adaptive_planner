@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:adaptive_planner/models/focus_session.dart';
+import 'package:adaptive_planner/Service/focus_clock.dart';
 import 'package:adaptive_planner/Service/focus_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -40,12 +41,39 @@ enum PomodoroPhase {
 class FocusTimerManager extends ChangeNotifier {
   static final FocusTimerManager _instance = FocusTimerManager._internal();
   factory FocusTimerManager() => _instance;
-  FocusTimerManager._internal();
 
-  final FocusService _focusService = FocusService();
+  FocusTimerManager._internal() : this._(FocusService(), FirebaseAuth.instance);
+
+  @visibleForTesting
+  FocusTimerManager.forTest({
+    required FocusService service,
+    required FirebaseAuth auth,
+    required DateTime Function() now,
+  }) : this._(service, auth, now);
+
+  FocusTimerManager._(this._focusService, this._auth,
+      [this._now = DateTime.now])
+      : _clock = FocusClock(now: _now),
+        _userId = _auth.currentUser?.uid {
+    // The timer outlives the screens, so it must not carry one person's
+    // session or settings over to the next account on the same device.
+    _authSubscription = _auth.authStateChanges().listen((user) {
+      if (user?.uid == _userId) return;
+      _userId = user?.uid;
+      _prefs = null;
+      reset();
+      if (user != null) loadPrefs();
+    });
+  }
+
+  final FocusService _focusService;
+  final FirebaseAuth _auth;
+  final DateTime Function() _now;
+  final FocusClock _clock;
+  late final StreamSubscription<User?> _authSubscription;
+  String? _userId;
+
   Timer? _ticker;
-  DateTime? _phaseStart;
-  int _remainingSeconds = 0;
   PomodoroPhase _phase = PomodoroPhase.idle;
   int _completedBlocks = 0;
   UserFocusPrefs? _prefs;
@@ -53,216 +81,206 @@ class FocusTimerManager extends ChangeNotifier {
   String? _activeSessionId;
   int _lastPersistedMinutes = 0;
   DateTime? _lastSync;
-  DateTime?
-      _lastPersistedDate; // Tracks the calendar day of the last persisted minutes
+  int? _customShortBreak;
+  int? _customLongBreak;
+  String? _taskId;
+  String? _taskTitle;
 
-  // Public getters
-  /// Current phase of the Pomodoro cycle.
+  /// Current phase of the timer.
   PomodoroPhase get phase => _phase;
 
-  /// Remaining seconds in current phase.
-  int get remainingSeconds => _remainingSeconds;
+  /// Length of the current phase, or of the next work block when idle.
+  int get phaseSeconds => switch (_phase) {
+        PomodoroPhase.shortBreak => _shortBreakMinutes * 60,
+        PomodoroPhase.longBreak => _longBreakMinutes * 60,
+        _ => (_prefs?.workMinutes ?? 0) * 60,
+      };
 
-  /// Whether the timer is paused.
+  /// Seconds left in the current phase, rounded up to the next second.
+  int get remainingSeconds => _phase == PomodoroPhase.idle
+      ? phaseSeconds
+      : (_clock.remaining.inMilliseconds / 1000).ceil();
+
+  /// Whether the timer is currently paused.
   bool get isPaused => _isPaused;
 
-  /// User's focus session preferences (work/break durations, etc).
+  /// User's focus session preferences.
   UserFocusPrefs? get prefs => _prefs;
 
-  /// Minutes completed in current work block, resets daily.
-  ///
-  /// Returns 0 if it's a new day (to prevent carryover from previous day).
+  /// Title of the task this session was started from, if any.
+  String? get taskTitle => _taskTitle;
+
+  /// Whether this session uses its own break lengths.
+  bool get hasCustomBreaks =>
+      _customShortBreak != null || _customLongBreak != null;
+
+  int get _shortBreakMinutes =>
+      _customShortBreak ?? _prefs?.shortBreakMinutes ?? 0;
+  int get _longBreakMinutes =>
+      _customLongBreak ?? _prefs?.longBreakMinutes ?? 0;
+
+  /// Minutes saved for the current work block, for the dashboard. Zero once
+  /// the day changes, so yesterday's minutes don't show up today.
   int get savedCurrentBlockMinutes {
-    final lastDate = _lastPersistedDate;
-    if (lastDate == null) return 0;
-    final now = DateTime.now();
-    if (lastDate.year != now.year ||
-        lastDate.month != now.month ||
-        lastDate.day != now.day) {
-      return 0; // Do not carry over yesterday's minutes onto today's dashboard
-    }
-    return _lastPersistedMinutes;
+    final synced = _lastSync;
+    if (synced == null) return 0;
+    final now = _now();
+    final sameDay = synced.year == now.year &&
+        synced.month == now.month &&
+        synced.day == now.day;
+    return sameDay ? _lastPersistedMinutes : 0;
   }
 
   /// Timestamp of last sync with Firestore.
   DateTime? get lastSync => _lastSync;
 
-  /// Loads user's focus preferences from Firestore.
-  ///
-  /// Must be called during app initialization. Returns early if no user
-  /// is authenticated. Triggers [notifyListeners] on completion.
+  /// Loads the signed-in user's focus preferences. Does nothing when signed
+  /// out, or when the account changes while they are loading.
   Future<void> loadPrefs() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
-    _prefs = await _focusService.focusPrefsStream(user.uid).first;
-    reset();
+    final uid = _userId;
+    if (uid == null) return;
+    final loaded = await _focusService.focusPrefsStream(uid).first;
+    if (uid != _userId) return;
+    _prefs = loaded;
     notifyListeners();
   }
 
-  void _tick(Timer timer) {
-    if (_isPaused) return;
-    if (_remainingSeconds > 0) {
-      _remainingSeconds--;
-      if (_phase == PomodoroPhase.work &&
-          _phaseStart != null &&
-          _activeSessionId != null) {
-        final start = _phaseStart;
-        if (start != null) {
-          final elapsedMinutes = DateTime.now().difference(start).inMinutes;
-          if (elapsedMinutes > _lastPersistedMinutes) {
-            _updateActiveSession(elapsedMinutes);
-          }
-        }
-      }
-    } else {
+  /// Uses different break lengths until the session is reset or ended.
+  void setCustomBreaks({int? shortMinutes, int? longMinutes}) {
+    _customShortBreak = shortMinutes;
+    _customLongBreak = longMinutes;
+    notifyListeners();
+  }
+
+  @visibleForTesting
+  void tick() {
+    if (_phase == PomodoroPhase.idle || _isPaused) return;
+    if (_clock.isDone) {
       _onPhaseComplete();
+    } else if (_phase == PomodoroPhase.work &&
+        _clock.elapsed.inMinutes > _lastPersistedMinutes) {
+      unawaited(_saveProgress());
     }
     notifyListeners();
   }
 
-  /// Starts a new work session with configured duration.
-  ///
-  /// Creates a new focus session record in Firestore and begins the
-  /// countdown timer. Returns early if preferences are not loaded.
-  void startWork() {
-    final userPrefs = _prefs;
-    if (userPrefs == null) return;
-    _phase = PomodoroPhase.work;
-    _isPaused = false;
-    _remainingSeconds = userPrefs.workMinutes * 60;
-    _phaseStart = DateTime.now();
-    _ticker?.cancel();
-    _ticker = Timer.periodic(const Duration(seconds: 1), _tick);
-    _createNewSession();
+  /// Starts a new work block and its session record, for a task when
+  /// [taskId] is given. Does nothing until the preferences are loaded.
+  void startWork({String? taskId, String? taskTitle}) {
+    final uid = _userId;
+    if (_prefs == null || uid == null) return;
+    if (taskId != null) {
+      _taskId = taskId;
+      _taskTitle = taskTitle;
+    }
+    _startPhase(PomodoroPhase.work);
     _lastPersistedMinutes = 0;
     _lastSync = null;
+    final start = _now();
+    _activeSessionId = _focusService.createSession(FocusSession(
+      userId: uid,
+      start: start,
+      end: start, // Moves forward as the block runs
+      durationMinutes: 0,
+      taskId: _taskId,
+    ));
     notifyListeners();
   }
 
-  Future<void> _createNewSession() async {
-    final user = FirebaseAuth.instance.currentUser;
-    final start = _phaseStart;
-    if (user == null || start == null) return;
-    final session = FocusSession(
-      userId: user.uid,
-      start: start,
-      end: start, // Temporary end time
-      durationMinutes: 0,
-    );
-    _activeSessionId = await _focusService.createSession(session);
+  void _startPhase(PomodoroPhase phase) {
+    _phase = phase;
+    _isPaused = false;
+    _clock.start(Duration(seconds: phaseSeconds));
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => tick());
   }
 
-  /// Pauses the current phase without resetting.
-  ///
-  /// Saves current progress to Firestore before pausing.
+  /// Pauses the current phase and saves the study time so far.
   void pause() {
-    if (_phase == PomodoroPhase.idle) return;
+    if (_phase == PomodoroPhase.idle || _isPaused) return;
     _isPaused = true;
-    _saveProgress();
+    _clock.pause();
+    unawaited(_saveProgress());
     notifyListeners();
   }
 
   /// Resumes a paused timer.
-  ///
-  /// Returns early if no active phase is running.
   void resume() {
-    if (_phase == PomodoroPhase.idle) return;
+    if (_phase == PomodoroPhase.idle || !_isPaused) return;
     _isPaused = false;
+    _clock.resume();
     notifyListeners();
   }
 
-  /// Resets the timer to idle state.
+  /// Stops the timer and forgets this round of blocks.
   ///
-  /// Stops any active timer and cancels the current session.
-  /// If [clearSaved] is true, also clears persisted progress.
+  /// If [clearSaved] is true, also clears the minutes shown on the dashboard.
   void reset({bool clearSaved = true}) {
     _ticker?.cancel();
     _phase = PomodoroPhase.idle;
-    final userPrefs = _prefs;
-    if (userPrefs != null) {
-      _remainingSeconds = userPrefs.workMinutes * 60;
-    }
     _isPaused = false;
     _completedBlocks = 0;
     _activeSessionId = null;
+    _customShortBreak = null;
+    _customLongBreak = null;
+    _taskId = null;
+    _taskTitle = null;
     if (clearSaved) {
       _lastPersistedMinutes = 0;
-      _lastPersistedDate = null;
       _lastSync = null;
     }
     notifyListeners();
   }
 
-  /// Saves progress and ends the current session without clearing saved minutes.
-  ///
-  /// Persists the current session duration to Firestore. Unlike [reset],
-  /// this preserves the [savedCurrentBlockMinutes] for dashboard display.
+  /// Saves the study time so far and ends the session, keeping
+  /// [savedCurrentBlockMinutes] for the dashboard.
   Future<void> saveAndEnd() async {
-    if (_phase == PomodoroPhase.work ||
-        _phase == PomodoroPhase.shortBreak ||
-        _phase == PomodoroPhase.longBreak) {
-      await _saveProgress();
-    }
-    reset(clearSaved: false); // keep lastPersistedMinutes for dashboard display
-    notifyListeners();
+    final saving = _saveProgress();
+    reset(clearSaved: false);
+    await saving;
   }
 
+  /// Saves the study time of the running work block. Breaks have no session,
+  /// so nothing is written for them.
   Future<void> _saveProgress() async {
     final sessionId = _activeSessionId;
-    final start = _phaseStart;
-    if (sessionId == null || start == null) return;
-    final duration = DateTime.now().difference(start).inMinutes;
-    await _focusService.updateSession(
-      sessionId,
-      end: DateTime.now(),
-      durationMinutes: duration,
-    );
-    _lastPersistedMinutes = duration;
-    _lastPersistedDate = DateTime.now();
-    _lastSync = DateTime.now();
-  }
-
-  Future<void> _updateActiveSession(int minutes) async {
-    if (_activeSessionId == null) return;
+    if (sessionId == null) return;
+    final now = _now();
+    final minutes = _clock.elapsed.inMinutes;
     _lastPersistedMinutes = minutes;
-    _lastPersistedDate = DateTime.now();
-    _lastSync = DateTime.now();
-    // Fire and forget
-    unawaited(_focusService.updateSession(
-      _activeSessionId!,
-      end: DateTime.now(),
-      durationMinutes: minutes,
-    ));
+    _lastSync = now;
+    try {
+      await _focusService.updateSession(
+        sessionId,
+        end: now,
+        durationMinutes: minutes,
+      );
+    } catch (e) {
+      debugPrint('Focus time not saved: $e');
+    }
   }
 
   void _onPhaseComplete() {
-    _saveProgress();
-    _ticker?.cancel();
     if (_phase == PomodoroPhase.work) {
+      unawaited(_saveProgress());
+      _activeSessionId = null; // The break must not change this block's time
       _completedBlocks++;
-      final userPrefs = _prefs;
-      if (userPrefs != null) {
-        if (_completedBlocks % userPrefs.longBreakInterval == 0) {
-          _phase = PomodoroPhase.longBreak;
-          _remainingSeconds = userPrefs.longBreakMinutes * 60;
-        } else {
-          _phase = PomodoroPhase.shortBreak;
-          _remainingSeconds = userPrefs.shortBreakMinutes * 60;
-        }
-      }
+      _startPhase(
+          earnsLongBreak(_completedBlocks, _prefs?.longBreakInterval ?? 0)
+              ? PomodoroPhase.longBreak
+              : PomodoroPhase.shortBreak);
     } else {
+      // Ready for the next block. The block count is kept, so the long break
+      // is reached.
+      _ticker?.cancel();
       _phase = PomodoroPhase.idle;
-      reset();
-      return;
     }
-    _phaseStart = DateTime.now();
-    _ticker = Timer.periodic(const Duration(seconds: 1), _tick);
-    notifyListeners();
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
+    _authSubscription.cancel();
     super.dispose();
   }
 }

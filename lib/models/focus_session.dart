@@ -41,12 +41,16 @@ class FocusSession {
   /// - [start]: Required session start time
   /// - [end]: Required session end time
   /// - [durationMinutes]: Required calculated session duration in minutes
+  /// The task this session was started from, if any
+  final String? taskId;
+
   FocusSession({
     this.id,
     required this.userId,
     required this.start,
     required this.end,
     required this.durationMinutes,
+    this.taskId,
   });
 
   /// Converts FocusSession to a Map for Firestore storage.
@@ -60,6 +64,7 @@ class FocusSession {
         'start': Timestamp.fromDate(start),
         'end': Timestamp.fromDate(end),
         'durationMinutes': durationMinutes,
+        if (taskId != null) 'taskId': taskId,
       };
 
   /// Factory constructor to create FocusSession from Firestore DocumentSnapshot.
@@ -79,6 +84,7 @@ class FocusSession {
       start: (d['start'] as Timestamp).toDate(),
       end: (d['end'] as Timestamp).toDate(),
       durationMinutes: (d['durationMinutes'] as num).toInt(),
+      taskId: d['taskId'] as String?,
     );
   }
 }
