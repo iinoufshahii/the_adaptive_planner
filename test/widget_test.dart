@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:adaptive_planner/providers/theme_provider.dart';
 
 /// Test version of MyApp that provides necessary providers for testing
@@ -38,6 +39,7 @@ void main() {
     late ThemeProvider themeProvider;
 
     setUp(() {
+      SharedPreferences.setMockInitialValues({});
       themeProvider = ThemeProvider();
     });
 
