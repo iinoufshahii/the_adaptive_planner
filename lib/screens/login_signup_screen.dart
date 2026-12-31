@@ -444,7 +444,7 @@ class _LoginSignupScreenState extends State<LoginSignupScreen>
                 child: const Text(
                   'Forgot Password?',
                   style: TextStyle(
-                    color: softBlue,
+                    color: Color(0xFF1F5F7A),
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.3,

@@ -308,9 +308,7 @@ class ConfirmationDialog extends StatelessWidget {
     final btnColor = confirmButtonColor ?? scheme.error;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       elevation: 0,
-      backgroundColor: scheme.surface,
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -520,11 +518,7 @@ class _AutoDismissDialogState extends State<AutoDismissDialog>
       child: FadeTransition(
         opacity: _fadeAnimation,
         child: Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
           elevation: 8,
-          backgroundColor: scheme.surface,
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
