@@ -2,7 +2,6 @@
 /// Handles Firebase Auth operations with email/password, form validation, error handling.
 /// Displays visual feedback with snackbars for success/error states.
 library;
-import 'dart:ui';
 
 import 'package:adaptive_planner/Screens/dashboard_screen.dart';
 import 'package:adaptive_planner/Screens/forgot_password_screen.dart';
@@ -11,6 +10,7 @@ import 'package:adaptive_planner/Theme/App_Theme.dart'; // Import light theme fo
 import 'package:adaptive_planner/Widgets/Responsive_widget.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../Widgets/liquid_glass.dart';
 
 class LoginSignupScreen extends StatefulWidget {
   final int initialTabIndex;
@@ -215,155 +215,98 @@ class _LoginSignupScreenState extends State<LoginSignupScreen>
                     Padding(
                       padding: const EdgeInsets.only(
                           top: 80), // Adjust this to control overlap amount
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.9),
-                                  Colors.white.withValues(alpha: 0.7),
-                                  Colors.white.withValues(alpha: 0.85),
+                      child: LiquidGlass(
+                        radius: 24,
+                        brightness: Brightness.light,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Add top padding to account for overlapping image
+                            const SizedBox(
+                                height:
+                                    60), // Increased to prevent image cropping
+                            // Tab Bar with modern styling - lowered position
+                            Container(
+                              margin: EdgeInsets.symmetric(
+                                horizontal:
+                                    ResponsiveUtils.getTabMargin(context),
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.08),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 4),
+                                  ),
                                 ],
-                                stops: [0.0, 0.5, 1.0],
                               ),
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.7),
-                                width: 2.5,
-                              ),
-                              boxShadow: [
-                                // Far shadow (3D depth)
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.25),
-                                  blurRadius: 40,
-                                  offset: const Offset(0, 20),
-                                ),
-                                // Mid shadow (elevation)
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.15),
-                                  blurRadius: 24,
-                                  offset: const Offset(0, 12),
-                                ),
-                                // Close shadow (definition)
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.1),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 6),
-                                ),
-                                // Highlight shadow (glass effect)
-                                BoxShadow(
-                                  color: Colors.white.withValues(alpha: 0.6),
-                                  blurRadius: 8,
-                                  offset: const Offset(-2, -2),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                // Add top padding to account for overlapping image
-                                const SizedBox(
-                                    height:
-                                        60), // Increased to prevent image cropping
-                                // Tab Bar with modern styling - lowered position
-                                Container(
-                                  margin: EdgeInsets.symmetric(
-                                    horizontal:
-                                        ResponsiveUtils.getTabMargin(context),
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.grey.shade100,
-                                    borderRadius: BorderRadius.circular(12),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black
-                                            .withValues(alpha: 0.08),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 4),
-                                      ),
+                              child: TabBar(
+                                controller: _tabController,
+                                indicatorSize: TabBarIndicatorSize.tab,
+                                dividerHeight: 0,
+                                indicator: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(10),
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      softBlue,
+                                      const Color.fromARGB(255, 196, 216, 224)
                                     ],
                                   ),
-                                  child: TabBar(
-                                    controller: _tabController,
-                                    indicatorSize: TabBarIndicatorSize.tab,
-                                    dividerHeight: 0,
-                                    indicator: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(10),
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          softBlue,
-                                          const Color.fromARGB(
-                                              255, 196, 216, 224)
-                                        ],
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color:
-                                              softBlue.withValues(alpha: 0.3),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ],
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: softBlue.withValues(alpha: 0.3),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 4),
                                     ),
-                                    labelColor: Colors.white,
-                                    unselectedLabelColor: Colors.grey.shade600,
-                                    labelStyle: TextStyle(
-                                      fontSize: ResponsiveUtils.getTabFontSize(
+                                  ],
+                                ),
+                                labelColor: Colors.white,
+                                unselectedLabelColor: Colors.grey.shade600,
+                                labelStyle: TextStyle(
+                                  fontSize:
+                                      ResponsiveUtils.getTabFontSize(context),
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.3,
+                                ),
+                                tabs: const [
+                                  Tab(text: 'Login'),
+                                  Tab(text: 'Signup'),
+                                ],
+                              ),
+                            ),
+                            // Tab Content
+                            SizedBox(
+                              height: ResponsiveUtils.getFormHeight(context),
+                              child: TabBarView(
+                                controller: _tabController,
+                                children: [
+                                  _buildLoginForm(
+                                      ResponsiveUtils.getFormHorizontalPadding(
                                           context),
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 0.3,
-                                    ),
-                                    tabs: const [
-                                      Tab(text: 'Login'),
-                                      Tab(text: 'Signup'),
-                                    ],
-                                  ),
-                                ),
-                                // Tab Content
-                                SizedBox(
-                                  height:
-                                      ResponsiveUtils.getFormHeight(context),
-                                  child: TabBarView(
-                                    controller: _tabController,
-                                    children: [
-                                      _buildLoginForm(
-                                          ResponsiveUtils
-                                              .getFormHorizontalPadding(
-                                                  context),
-                                          ResponsiveUtils
-                                              .getFormVerticalPadding(context),
-                                          ResponsiveUtils.getButtonHeight(
-                                              context),
-                                          ResponsiveUtils.getButtonFontSize(
-                                              context),
-                                          ResponsiveUtils
-                                              .getButtonVerticalPadding(
-                                                  context)),
-                                      _buildSignupForm(
-                                          ResponsiveUtils
-                                              .getFormHorizontalPadding(
-                                                  context),
-                                          ResponsiveUtils
-                                              .getFormVerticalPadding(context),
-                                          ResponsiveUtils.getButtonHeight(
-                                              context),
-                                          ResponsiveUtils.getButtonFontSize(
-                                              context),
-                                          ResponsiveUtils
-                                              .getButtonVerticalPadding(
-                                                  context)),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                                      ResponsiveUtils.getFormVerticalPadding(
+                                          context),
+                                      ResponsiveUtils.getButtonHeight(context),
+                                      ResponsiveUtils.getButtonFontSize(
+                                          context),
+                                      ResponsiveUtils.getButtonVerticalPadding(
+                                          context)),
+                                  _buildSignupForm(
+                                      ResponsiveUtils.getFormHorizontalPadding(
+                                          context),
+                                      ResponsiveUtils.getFormVerticalPadding(
+                                          context),
+                                      ResponsiveUtils.getButtonHeight(context),
+                                      ResponsiveUtils.getButtonFontSize(
+                                          context),
+                                      ResponsiveUtils.getButtonVerticalPadding(
+                                          context)),
+                                ],
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
                     ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../Widgets/liquid_glass.dart';
+
 // ==================== APP COLOR PALETTE ====================
 /// Primary blue color - used for main UI elements and branding (#66B2D6)
 const Color softBlue = Color(0xFF66B2D6);
@@ -31,58 +33,6 @@ const Color darkModeBackgroundColor = Color(0xFF121212);
 
 /// Background color for entire app in light mode - soft white
 const Color lightModeBackgroundColor = mutedNeutralLight;
-
-// ==================== GLASS EFFECT DECORATIONS ====================
-/// Modern glass effect decoration for navigation bar with gradient and blur support.
-/// Applies frosted glass aesthetic with proper borders and shadows for visual depth.
-/// [isDarkMode] determines color palette: darker colors for dark theme, lighter for light theme
-BoxDecoration getGlassNavBarDecoration(BuildContext context, bool isDarkMode) {
-  return BoxDecoration(
-    // Gradient: semi-transparent white overlay creates glass effect
-    gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: isDarkMode
-          ? [
-              Colors.white.withValues(alpha: 0.08), // Very subtle in dark mode
-              Colors.white
-                  .withValues(alpha: 0.05), // Even more subtle at bottom
-            ]
-          : [
-              Colors.white.withValues(alpha: 0.85), // More opaque in light mode
-              Colors.white.withValues(
-                  alpha: 0.7), // Slightly more transparent at bottom
-            ],
-      stops: [0.0, 1.0], // Gradient starts at top, ends at bottom
-    ),
-    // Border radius: smooth rounded corners for nav bar top
-    borderRadius: const BorderRadius.only(
-      topLeft: Radius.circular(30),
-      topRight: Radius.circular(30),
-    ),
-    // Border: subtle white edge creates glass definition
-    border: Border.all(
-      color: Colors.white.withValues(alpha: isDarkMode ? 0.15 : 0.5),
-      width: 1.5,
-    ),
-    // Box shadows: creates depth and 3D effect
-    boxShadow: [
-      // Deep shadow for main depth
-      BoxShadow(
-        color: Colors.black.withValues(alpha: isDarkMode ? 0.3 : 0.15),
-        blurRadius: 40,
-        offset: const Offset(0, -10), // Offset upward for nav bar position
-        spreadRadius: 5,
-      ),
-      // Secondary shadow for additional depth
-      BoxShadow(
-        color: Colors.black.withValues(alpha: isDarkMode ? 0.15 : 0.08),
-        blurRadius: 20,
-        offset: const Offset(0, -5),
-      ),
-    ],
-  );
-}
 
 /// Modern glass effect decoration for card widgets.
 /// Creates frosted glass aesthetic with gradient, border, and layered shadows.
@@ -176,7 +126,9 @@ final ThemeData appTheme = ThemeData(
   useMaterial3: true, // Enable Material Design 3 components
   fontFamily: 'Roboto', // Use Roboto as standard font
   brightness: Brightness.light, // Set to light mode
-  scaffoldBackgroundColor: mutedNeutralLight, // Background for scaffolds
+  // See-through, so the liquid background shows behind every page
+  scaffoldBackgroundColor: Colors.transparent,
+  pageTransitionsTheme: LiquidPageTransitions.theme,
   colorScheme: const ColorScheme.light(
     primary: deepAqua, // Primary action color
     secondary: softBlue, // Secondary accent color
@@ -188,9 +140,17 @@ final ThemeData appTheme = ThemeData(
   appBarTheme: const AppBarTheme(
     backgroundColor: Colors.transparent,
     elevation: 0, // No shadow
+    scrolledUnderElevation: 0,
     iconTheme: IconThemeData(color: mutedNeutralDark),
     titleTextStyle: TextStyle(
         color: mutedNeutralDark, fontSize: 20, fontWeight: FontWeight.bold),
+  ),
+  dialogTheme: DialogThemeData(
+    backgroundColor: const Color(0xF5F2F9FD),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(28),
+      side: BorderSide(color: Colors.white.withValues(alpha: 0.9), width: 1.4),
+    ),
   ),
   // Card styling: rounded corners and elevation
   cardTheme: CardThemeData(
@@ -230,7 +190,7 @@ final ThemeData appTheme = ThemeData(
   // Input field styling: text input and form fields
   inputDecorationTheme: InputDecorationTheme(
     filled: true,
-    fillColor: mutedNeutralLight,
+    fillColor: Colors.white.withValues(alpha: 0.5),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12.0),
       borderSide: BorderSide.none,
@@ -250,8 +210,9 @@ final ThemeData darkTheme = ThemeData(
   useMaterial3: true, // Enable Material Design 3 components
   fontFamily: 'Roboto', // Use Roboto as standard font
   brightness: Brightness.dark, // Set to dark mode
-  scaffoldBackgroundColor:
-      const Color(0xFF121212), // Material Design standard dark background
+  // See-through, so the liquid background shows behind every page
+  scaffoldBackgroundColor: Colors.transparent,
+  pageTransitionsTheme: LiquidPageTransitions.theme,
   colorScheme: const ColorScheme.dark(
     primary: softBlue, // Primary action color - lighter in dark mode
     secondary: mintGreen, // Secondary accent color
@@ -263,9 +224,17 @@ final ThemeData darkTheme = ThemeData(
   appBarTheme: const AppBarTheme(
     backgroundColor: Colors.transparent,
     elevation: 0, // No shadow
+    scrolledUnderElevation: 0,
     iconTheme: IconThemeData(color: Color(0xFFEAEAEA)),
     titleTextStyle: TextStyle(
         color: Color(0xFFEAEAEA), fontSize: 20, fontWeight: FontWeight.bold),
+  ),
+  dialogTheme: DialogThemeData(
+    backgroundColor: const Color(0xF5132330),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(28),
+      side: BorderSide(color: Colors.white.withValues(alpha: 0.22), width: 1.4),
+    ),
   ),
   // Card styling: dark background with elevation
   cardTheme: CardThemeData(
@@ -314,7 +283,7 @@ final ThemeData darkTheme = ThemeData(
   // Input field styling: dark background for text inputs
   inputDecorationTheme: InputDecorationTheme(
     filled: true,
-    fillColor: const Color(0xFF2A2A2A), // Slightly lighter than background
+    fillColor: Colors.white.withValues(alpha: 0.1),
     hintStyle: TextStyle(color: Colors.grey.shade600), // Hint text in gray
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12.0),

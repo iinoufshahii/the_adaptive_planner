@@ -15,6 +15,7 @@ import '../models/task.dart';
 import '../Service/mood_service.dart';
 import '../Service/productivity_analysis_service.dart';
 import '../Widgets/Responsive_widget.dart';
+import '../Widgets/liquid_glass.dart';
 
 /// Analytics screen displaying productivity patterns and task completion stats.
 ///
@@ -155,6 +156,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         elevation: 0,
       ),
       body: SafeArea(
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -162,9 +164,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ),
             child: SingleChildScrollView(
               padding: EdgeInsets.symmetric(
-                horizontal: padding,
-                vertical: padding * 0.75,
-              ),
+                    horizontal: padding,
+                    vertical: padding * 0.75,
+                  ) +
+                  EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -319,12 +322,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         return SizedBox(
           height: chartHeight,
           width: double.infinity,
-          child: Card(
-            elevation: 3,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getCardPadding(context)),
-            ),
+          child: LiquidGlass(
+            radius: ResponsiveUtils.getCardPadding(context),
+            margin: const EdgeInsets.all(4),
             child: Padding(
               padding: EdgeInsets.all(cardPadding),
               child: LineChart(
@@ -398,12 +398,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final iconSize = ResponsiveUtils.getIconSize(context);
     final isWeb = ResponsiveUtils.isWeb(context);
 
-    return Card(
-      elevation: 3,
-      shape: RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.circular(ResponsiveUtils.getCardPadding(context)),
-      ),
+    return LiquidGlass(
+      radius: ResponsiveUtils.getCardPadding(context),
+      margin: const EdgeInsets.all(4),
       child: Padding(
         padding: EdgeInsets.all(cardPadding),
         child: Row(
@@ -452,20 +449,16 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final spacing = cardPadding * 0.75;
     final iconSize = ResponsiveUtils.getIconSize(context) * 0.6;
 
-    Card cardWidget(
+    Widget cardWidget(
         {required String title,
         required WorkPeak? peak,
         required IconData icon}) {
       final detailStyle = theme.textTheme.bodySmall?.copyWith(
         fontSize: ResponsiveUtils.getSmallFontSize(context) * 0.9,
       );
-      return Card(
-        elevation: 3,
-        shape: RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.circular(ResponsiveUtils.getCardPadding(context)),
-        ),
-        color: theme.cardTheme.color,
+      return LiquidGlass(
+        radius: ResponsiveUtils.getCardPadding(context),
+        margin: const EdgeInsets.all(4),
         child: Padding(
           padding: EdgeInsets.all(cardPadding * 0.8),
           child: Column(
@@ -564,11 +557,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final theme = Theme.of(context);
     final cardPadding = ResponsiveUtils.getCardPadding(context);
 
-    return Card(
-      elevation: 3,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(cardPadding),
-      ),
+    return LiquidGlass(
+      radius: cardPadding,
+      margin: const EdgeInsets.all(4),
       child: Padding(
         padding: EdgeInsets.all(cardPadding),
         child: Column(
@@ -906,157 +897,27 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         final remainingColor =
             theme.colorScheme.secondary.withValues(alpha: 0.3);
 
-        return Card(
-          elevation: 4,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          clipBehavior: Clip.antiAlias,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  theme.colorScheme.surfaceContainerHighest
-                      .withValues(alpha: 0.18),
-                  theme.colorScheme.primary.withValues(alpha: 0.08),
-                ],
-              ),
-            ),
-            padding: EdgeInsets.all(ResponsiveUtils.getCardPadding(context)),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isMobile = ResponsiveUtils.isMobile(context);
-                final isTablet = ResponsiveUtils.isTablet(context);
-                final pieSize = isMobile
-                    ? (constraints.maxWidth * 0.35).clamp(100.0, 130.0)
-                    : isTablet
-                        ? (constraints.maxWidth * 0.32).clamp(120.0, 160.0)
-                        : (constraints.maxWidth * 0.3).clamp(140.0, 180.0);
-                final outerRadius = pieSize * 0.5;
-                final holeRadius = outerRadius * 0.72;
-                final pctStr = completionPct.toStringAsFixed(0);
-                final chartSpacing =
-                    ResponsiveUtils.getCardPadding(context) * 1.2;
+        return LiquidGlass(
+          radius: 20,
+          margin: const EdgeInsets.all(4),
+          padding: EdgeInsets.all(ResponsiveUtils.getCardPadding(context)),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isMobile = ResponsiveUtils.isMobile(context);
+              final isTablet = ResponsiveUtils.isTablet(context);
+              final pieSize = isMobile
+                  ? (constraints.maxWidth * 0.35).clamp(100.0, 130.0)
+                  : isTablet
+                      ? (constraints.maxWidth * 0.32).clamp(120.0, 160.0)
+                      : (constraints.maxWidth * 0.3).clamp(140.0, 180.0);
+              final outerRadius = pieSize * 0.5;
+              final holeRadius = outerRadius * 0.72;
+              final pctStr = completionPct.toStringAsFixed(0);
+              final chartSpacing =
+                  ResponsiveUtils.getCardPadding(context) * 1.2;
 
-                if (isMobile) {
-                  return Column(
-                    children: [
-                      SizedBox(
-                        width: pieSize,
-                        height: pieSize,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            PieChart(
-                              PieChartData(
-                                sectionsSpace: 2,
-                                centerSpaceRadius: holeRadius,
-                                startDegreeOffset: -90,
-                                sections: [
-                                  PieChartSectionData(
-                                    color: remainingColor,
-                                    value: remaining <= 0
-                                        ? 0.0001
-                                        : remaining.toDouble(),
-                                    title: '',
-                                    radius: outerRadius - holeRadius,
-                                  ),
-                                  if (completed > 0)
-                                    PieChartSectionData(
-                                      color: completedColor,
-                                      value: completed.toDouble(),
-                                      title: '',
-                                      radius: outerRadius - holeRadius,
-                                    ),
-                                ],
-                              ),
-                            ),
-                            Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '$pctStr%',
-                                  style:
-                                      theme.textTheme.headlineSmall?.copyWith(
-                                    color: theme.colorScheme.onSurface,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.5,
-                                  ),
-                                ),
-                                Text(
-                                  'Done',
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    color: theme.colorScheme.onSurface
-                                        .withValues(alpha: 0.7),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: chartSpacing),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(Icons.check_circle_outline,
-                                  size: 18, color: completedColor),
-                              const SizedBox(width: 6),
-                              Text('Tasks', style: theme.textTheme.titleMedium),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          _legendEntry(
-                            color: completedColor,
-                            label: 'Completed',
-                            value:
-                                '$completed • ${completionPct.toStringAsFixed(0)}%',
-                            emphasize: true,
-                          ),
-                          const SizedBox(height: 6),
-                          _legendEntry(
-                            color: remainingColor,
-                            label: 'Remaining',
-                            value:
-                                '$remaining • ${(100 - completionPct).toStringAsFixed(0)}%',
-                          ),
-                          const SizedBox(height: 10),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: LinearProgressIndicator(
-                              minHeight: 10,
-                              value: total == 0 ? 0 : completed / total,
-                              backgroundColor:
-                                  remainingColor.withValues(alpha: 0.3),
-                              valueColor:
-                                  AlwaysStoppedAnimation(completedColor),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                '$completed of $total completed',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onSurface
-                                      .withValues(alpha: 0.7),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
-                  );
-                }
-
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+              if (isMobile) {
+                return Column(
                   children: [
                     SizedBox(
                       width: pieSize,
@@ -1111,67 +972,179 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 45),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(Icons.check_circle_outline,
-                                  size: 18, color: completedColor),
-                              const SizedBox(width: 6),
-                              Text('Tasks', style: theme.textTheme.titleMedium),
-                            ],
+                    SizedBox(height: chartSpacing),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.check_circle_outline,
+                                size: 18, color: completedColor),
+                            const SizedBox(width: 6),
+                            Text('Tasks', style: theme.textTheme.titleMedium),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        _legendEntry(
+                          color: completedColor,
+                          label: 'Completed',
+                          value:
+                              '$completed • ${completionPct.toStringAsFixed(0)}%',
+                          emphasize: true,
+                        ),
+                        const SizedBox(height: 6),
+                        _legendEntry(
+                          color: remainingColor,
+                          label: 'Remaining',
+                          value:
+                              '$remaining • ${(100 - completionPct).toStringAsFixed(0)}%',
+                        ),
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                            minHeight: 10,
+                            value: total == 0 ? 0 : completed / total,
+                            backgroundColor:
+                                remainingColor.withValues(alpha: 0.3),
+                            valueColor: AlwaysStoppedAnimation(completedColor),
                           ),
-                          const SizedBox(height: 8),
-                          _legendEntry(
-                            color: completedColor,
-                            label: 'Completed',
-                            value:
-                                '$completed • ${completionPct.toStringAsFixed(0)}%',
-                            emphasize: true,
-                          ),
-                          const SizedBox(height: 6),
-                          _legendEntry(
-                            color: remainingColor,
-                            label: 'Remaining',
-                            value:
-                                '$remaining • ${(100 - completionPct).toStringAsFixed(0)}%',
-                          ),
-                          const SizedBox(height: 10),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: LinearProgressIndicator(
-                              minHeight: 10,
-                              value: total == 0 ? 0 : completed / total,
-                              backgroundColor:
-                                  remainingColor.withValues(alpha: 0.3),
-                              valueColor:
-                                  AlwaysStoppedAnimation(completedColor),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                '$completed of $total completed',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onSurface
-                                      .withValues(alpha: 0.7),
-                                ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '$completed of $total completed',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurface
+                                    .withValues(alpha: 0.7),
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ],
                 );
-              },
-            ),
+              }
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: pieSize,
+                    height: pieSize,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        PieChart(
+                          PieChartData(
+                            sectionsSpace: 2,
+                            centerSpaceRadius: holeRadius,
+                            startDegreeOffset: -90,
+                            sections: [
+                              PieChartSectionData(
+                                color: remainingColor,
+                                value: remaining <= 0
+                                    ? 0.0001
+                                    : remaining.toDouble(),
+                                title: '',
+                                radius: outerRadius - holeRadius,
+                              ),
+                              if (completed > 0)
+                                PieChartSectionData(
+                                  color: completedColor,
+                                  value: completed.toDouble(),
+                                  title: '',
+                                  radius: outerRadius - holeRadius,
+                                ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '$pctStr%',
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: theme.colorScheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            Text(
+                              'Done',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: theme.colorScheme.onSurface
+                                    .withValues(alpha: 0.7),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 45),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.check_circle_outline,
+                                size: 18, color: completedColor),
+                            const SizedBox(width: 6),
+                            Text('Tasks', style: theme.textTheme.titleMedium),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        _legendEntry(
+                          color: completedColor,
+                          label: 'Completed',
+                          value:
+                              '$completed • ${completionPct.toStringAsFixed(0)}%',
+                          emphasize: true,
+                        ),
+                        const SizedBox(height: 6),
+                        _legendEntry(
+                          color: remainingColor,
+                          label: 'Remaining',
+                          value:
+                              '$remaining • ${(100 - completionPct).toStringAsFixed(0)}%',
+                        ),
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                            minHeight: 10,
+                            value: total == 0 ? 0 : completed / total,
+                            backgroundColor:
+                                remainingColor.withValues(alpha: 0.3),
+                            valueColor: AlwaysStoppedAnimation(completedColor),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '$completed of $total completed',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurface
+                                    .withValues(alpha: 0.7),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         );
       },

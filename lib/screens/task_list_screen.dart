@@ -17,6 +17,7 @@ import '../utils/task_logic.dart';
 import '../Widgets/Card_Widget.dart';
 import 'add_edit_task_screen.dart';
 import 'task_detail_page.dart';
+import '../Widgets/liquid_glass.dart';
 
 enum TaskCompletionFilter { All, Incomplete, Completed, Overdue, DueToday }
 
@@ -184,8 +185,11 @@ class _TaskListScreenState extends State<TaskListScreen> {
                         return RepaintBoundary(
                           child: ListView.builder(
                             padding: EdgeInsets.all(
-                                ResponsiveUtils.getDefaultPadding(context)
-                                    .toDouble()),
+                                    ResponsiveUtils.getDefaultPadding(context)
+                                        .toDouble()) +
+                                EdgeInsets.only(
+                                    bottom:
+                                        MediaQuery.paddingOf(context).bottom),
                             itemCount: rows.length,
                             itemBuilder: (c, i) {
                               final row = rows[i];
@@ -203,12 +207,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
             ),
       floatingActionButton: user == null
           ? null
-          : FloatingActionButton(
-              backgroundColor: Theme.of(context).colorScheme.secondary,
-              onPressed: _showAddSheet,
-              child: Icon(Icons.add_rounded,
-                  color: Theme.of(context).colorScheme.onSecondary, size: 30),
-            ),
+          : GlassAddButton(onPressed: _showAddSheet, tooltip: 'New task'),
     );
   }
 
@@ -351,7 +350,6 @@ class _TaskListScreenState extends State<TaskListScreen> {
   }
 
   Widget _buildSearchField() {
-    final theme = Theme.of(context);
     final padding = ResponsiveUtils.getDefaultPadding(context).toDouble();
     return Padding(
       padding: EdgeInsets.fromLTRB(padding, 4, padding, 0),
@@ -372,7 +370,6 @@ class _TaskListScreenState extends State<TaskListScreen> {
                     setState(() => _query = '');
                   },
                 ),
-          fillColor: theme.cardTheme.color,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
         ),
       ),

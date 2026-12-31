@@ -3,8 +3,6 @@
 /// Displays entries in a grid/list with reading view, edit capability, and delete confirmation.
 library;
 
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -14,6 +12,7 @@ import '../Service/journal_service.dart';
 import '../Widgets/Responsive_widget.dart';
 import '../Widgets/Card_Widget.dart';
 import 'edit_journal_screen.dart';
+import '../Widgets/liquid_glass.dart';
 
 class JournalScreen extends StatefulWidget {
   const JournalScreen({super.key});
@@ -292,7 +291,11 @@ class _JournalScreenState extends State<JournalScreen> {
                   const SizedBox(height: 8),
                   Text(
                     'Tap the button below to create your first entry',
-                    style: TextStyle(color: Colors.grey.shade600),
+                    style: TextStyle(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.65)),
                   ),
                 ],
               ),
@@ -310,7 +313,9 @@ class _JournalScreenState extends State<JournalScreen> {
               ),
               child: ListView.builder(
                 padding: EdgeInsets.all(
-                    ResponsiveUtils.getDefaultPadding(context).toDouble()),
+                        ResponsiveUtils.getDefaultPadding(context).toDouble()) +
+                    EdgeInsets.only(
+                        bottom: MediaQuery.paddingOf(context).bottom),
                 itemCount: entries.length,
                 itemBuilder: (context, index) {
                   return _buildJournalEntryCard(entries[index]);
@@ -320,13 +325,8 @@ class _JournalScreenState extends State<JournalScreen> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: Theme.of(context).colorScheme.secondary,
-        onPressed: _navigateToNewEntry,
-        tooltip: 'New Journal Entry',
-        child: Icon(Icons.add_rounded,
-            color: Theme.of(context).colorScheme.onSecondary, size: 30),
-      ),
+      floatingActionButton: GlassAddButton(
+          onPressed: _navigateToNewEntry, tooltip: 'New Journal Entry'),
     );
   }
 
@@ -464,21 +464,10 @@ class _JournalReadingViewState extends State<JournalReadingView> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: Container(
+        leading: LiquidGlass(
+          radius: ResponsiveUtils.getCardBorderRadius(context) * 0.7,
+          floating: true,
           margin: EdgeInsets.all(ResponsiveUtils.getIconSize(context) * 0.15),
-          decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.grey.shade900.withValues(alpha: 0.9)
-                : Colors.white.withValues(alpha: 0.9),
-            borderRadius: BorderRadius.circular(
-                ResponsiveUtils.getCardBorderRadius(context) * 0.7),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 8,
-              ),
-            ],
-          ),
           child: IconButton(
             icon: Icon(Icons.arrow_back,
                 color: Theme.of(context).brightness == Brightness.dark
@@ -489,21 +478,10 @@ class _JournalReadingViewState extends State<JournalReadingView> {
           ),
         ),
         actions: [
-          Container(
+          LiquidGlass(
+            radius: ResponsiveUtils.getCardBorderRadius(context) * 0.7,
+            floating: true,
             margin: EdgeInsets.all(ResponsiveUtils.getIconSize(context) * 0.15),
-            decoration: BoxDecoration(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? Colors.grey.shade900.withValues(alpha: 0.9)
-                  : Colors.white.withValues(alpha: 0.9),
-              borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getCardBorderRadius(context) * 0.7),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 8,
-                ),
-              ],
-            ),
             child: IconButton(
               icon: Icon(Icons.edit,
                   color: Theme.of(context).brightness == Brightness.dark
@@ -516,385 +494,365 @@ class _JournalReadingViewState extends State<JournalReadingView> {
           ),
         ],
       ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: Theme.of(context).brightness == Brightness.dark
-                ? [
-                    Colors.grey.shade900,
-                    Colors.grey.shade800,
-                  ]
-                : [
-                    Colors.blue.shade50,
-                    Colors.white,
-                  ],
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            ResponsiveUtils.getDefaultPadding(context).toDouble(),
+            ResponsiveUtils.getTitleFontSize(context) + 80,
+            ResponsiveUtils.getDefaultPadding(context).toDouble(),
+            ResponsiveUtils.getDefaultPadding(context).toDouble() * 1.5,
           ),
-        ),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              ResponsiveUtils.getDefaultPadding(context).toDouble(),
-              ResponsiveUtils.getTitleFontSize(context) + 80,
-              ResponsiveUtils.getDefaultPadding(context).toDouble(),
-              ResponsiveUtils.getDefaultPadding(context).toDouble() * 1.5,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth:
-                      ResponsiveUtils.isWeb(context) ? 900 : double.infinity,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Date and Mood Header Card
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(24),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                        child: Container(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth:
+                    ResponsiveUtils.isWeb(context) ? 900 : double.infinity,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Date and Mood Header Card
+                  LiquidGlass(
+                    radius: 24,
+                    padding: EdgeInsets.all(
+                        ResponsiveUtils.getDefaultPadding(context).toDouble()),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          DateFormat('EEEE, d MMMM yyyy')
+                              .format(widget.entry.date),
+                          style: TextStyle(
+                            fontSize: ResponsiveUtils.getTitleFontSize(context),
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.3,
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                    ? Colors.white
+                                    : Colors.black,
+                          ),
+                        ),
+                        SizedBox(
+                            height: ResponsiveUtils.getColumnSpacing(context) *
+                                0.5),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              DateFormat('h:mm a').format(widget.entry.date),
+                              style: TextStyle(
+                                fontSize:
+                                    ResponsiveUtils.getBodyFontSize(context) *
+                                        0.9,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.65),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (widget.entry.hasMood)
+                              Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: ResponsiveUtils.getDefaultPadding(
+                                          context) *
+                                      0.7,
+                                  vertical: ResponsiveUtils.getColumnSpacing(
+                                          context) *
+                                      0.4,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient:
+                                      _JournalScreenState._getMoodGradient(
+                                          widget.entry.mood),
+                                  borderRadius: BorderRadius.circular(
+                                      ResponsiveUtils.getCardBorderRadius(
+                                              context) *
+                                          0.75),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: _JournalScreenState._getMoodColor(
+                                              widget.entry.mood)
+                                          .withValues(alpha: 0.3),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  widget.entry.mood!,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: ResponsiveUtils.getBodyFontSize(
+                                            context) *
+                                        0.85,
+                                    letterSpacing: 0.2,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                      height: ResponsiveUtils.getColumnSpacing(context) * 1.5),
+
+                  // Main Content
+                  Text(
+                    'Your Entry',
+                    style: TextStyle(
+                      fontSize: ResponsiveUtils.getTitleFontSize(context) * 0.7,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : Colors.grey.shade800,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                  SizedBox(
+                      height: ResponsiveUtils.getColumnSpacing(context) * 0.75),
+
+                  LiquidGlass(
+                    radius:
+                        ResponsiveUtils.getCardBorderRadius(context).toDouble(),
+                    padding: EdgeInsets.all(
+                        ResponsiveUtils.getDefaultPadding(context).toDouble()),
+                    child: Text(
+                      widget.entry.text,
+                      style: TextStyle(
+                        fontSize:
+                            ResponsiveUtils.getBodyFontSize(context) * 0.95,
+                        height: 1.8,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : Colors.grey.shade800,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                      height: ResponsiveUtils.getColumnSpacing(context) * 1.5),
+
+                  // AI Insights Section
+                  if (widget.entry.hasMood &&
+                      widget.entry.aiFeedback != null &&
+                      widget.entry.aiFeedback!.isNotEmpty)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Suggestion',
+                          style: TextStyle(
+                            fontSize:
+                                ResponsiveUtils.getTitleFontSize(context) * 0.7,
+                            fontWeight: FontWeight.bold,
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                    ? Colors.white
+                                    : Colors.grey.shade800,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                        SizedBox(
+                            height: ResponsiveUtils.getColumnSpacing(context) *
+                                0.75),
+                        LiquidGlass(
+                          radius: ResponsiveUtils.getCardBorderRadius(context)
+                              .toDouble(),
                           padding: EdgeInsets.all(
                               ResponsiveUtils.getDefaultPadding(context)
                                   .toDouble()),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).brightness ==
-                                    Brightness.dark
-                                ? Colors.grey.shade800.withValues(alpha: 0.8)
-                                : Colors.white.withValues(alpha: 0.8),
-                            borderRadius: BorderRadius.circular(
-                                ResponsiveUtils.getCardBorderRadius(context)
-                                    .toDouble()),
-                            border: Border.all(
-                              color: Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Colors.white.withValues(alpha: 0.2)
-                                  : Colors.white.withValues(alpha: 0.6),
-                              width: 2,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                blurRadius: 24,
-                                offset: const Offset(0, 12),
-                              ),
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.05),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
+                          tint: Colors.blue,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                DateFormat('EEEE, d MMMM yyyy')
-                                    .format(widget.entry.date),
-                                style: TextStyle(
-                                  fontSize:
-                                      ResponsiveUtils.getTitleFontSize(context),
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.3,
-                                  color: Theme.of(context).brightness ==
-                                          Brightness.dark
-                                      ? Colors.white
-                                      : Colors.black,
-                                ),
+                              Row(
+                                children: [
+                                  Container(
+                                    width:
+                                        ResponsiveUtils.getIconSize(context) *
+                                            1.25,
+                                    height:
+                                        ResponsiveUtils.getIconSize(context) *
+                                            1.25,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          Colors.blue.shade400,
+                                          Colors.blue.shade600,
+                                        ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                          ResponsiveUtils.getCardBorderRadius(
+                                                  context) *
+                                              0.65),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.blue.shade400
+                                              .withValues(alpha: 0.3),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Icon(
+                                      Icons.lightbulb,
+                                      color: Colors.white,
+                                      size:
+                                          ResponsiveUtils.getIconSize(context) *
+                                              0.7,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                      width: ResponsiveUtils.getColumnSpacing(
+                                              context) *
+                                          0.5),
+                                  Expanded(
+                                    child: Text(
+                                      'Insight',
+                                      style: TextStyle(
+                                        fontSize:
+                                            ResponsiveUtils.getTitleFontSize(
+                                                    context) *
+                                                0.65,
+                                        fontWeight: FontWeight.bold,
+                                        color: Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? Colors.blue.shade300
+                                            : Colors.blue.shade700,
+                                        letterSpacing: 0.2,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                               SizedBox(
                                   height: ResponsiveUtils.getColumnSpacing(
                                           context) *
                                       0.5),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    DateFormat('h:mm a')
-                                        .format(widget.entry.date),
-                                    style: TextStyle(
-                                      fontSize: ResponsiveUtils.getBodyFontSize(
-                                              context) *
+                              Text(
+                                widget.entry.aiFeedback!,
+                                style: TextStyle(
+                                  fontSize:
+                                      ResponsiveUtils.getBodyFontSize(context) *
                                           0.9,
-                                      color: Colors.grey.shade600,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  if (widget.entry.hasMood)
-                                    Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal:
-                                            ResponsiveUtils.getDefaultPadding(
-                                                    context) *
-                                                0.7,
-                                        vertical:
-                                            ResponsiveUtils.getColumnSpacing(
-                                                    context) *
-                                                0.4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        gradient: _JournalScreenState
-                                            ._getMoodGradient(
-                                                widget.entry.mood),
-                                        borderRadius: BorderRadius.circular(
-                                            ResponsiveUtils.getCardBorderRadius(
-                                                    context) *
-                                                0.75),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: _JournalScreenState
-                                                    ._getMoodColor(
-                                                        widget.entry.mood)
-                                                .withValues(alpha: 0.3),
-                                            blurRadius: 12,
-                                            offset: const Offset(0, 6),
-                                          ),
+                                  height: 1.7,
+                                  color: Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? Colors.white
+                                      : Colors.grey.shade800,
+                                  fontWeight: FontWeight.w500,
+                                  letterSpacing: 0.1,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                      ],
+                    ),
+
+                  // Actionable Steps Section
+                  if (widget.entry.actionableSteps != null &&
+                      widget.entry.actionableSteps!.isNotEmpty)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Actionable Steps',
+                          style: TextStyle(
+                            fontSize:
+                                ResponsiveUtils.getTitleFontSize(context) * 0.7,
+                            fontWeight: FontWeight.bold,
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                    ? Colors.white
+                                    : Colors.grey.shade800,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                        SizedBox(
+                            height: ResponsiveUtils.getColumnSpacing(context) *
+                                0.75),
+                        ...widget.entry.actionableSteps!
+                            .asMap()
+                            .entries
+                            .map((e) {
+                          int idx = e.key;
+                          String step = e.value;
+                          return Padding(
+                            padding: EdgeInsets.only(
+                                bottom:
+                                    ResponsiveUtils.getColumnSpacing(context) *
+                                        0.75),
+                            child: LiquidGlass(
+                              radius:
+                                  ResponsiveUtils.getCardBorderRadius(context)
+                                      .toDouble(),
+                              padding: EdgeInsets.all(
+                                  ResponsiveUtils.getDefaultPadding(context)
+                                      .toDouble()),
+                              tint: Colors.green,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width:
+                                        ResponsiveUtils.getIconSize(context) *
+                                            1.1,
+                                    height:
+                                        ResponsiveUtils.getIconSize(context) *
+                                            1.1,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          Colors.green.shade400,
+                                          Colors.green.shade600,
                                         ],
                                       ),
+                                      borderRadius: BorderRadius.circular(
+                                          ResponsiveUtils.getCardBorderRadius(
+                                                  context) *
+                                              0.65),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.green.shade400
+                                              .withValues(alpha: 0.3),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Center(
                                       child: Text(
-                                        widget.entry.mood!,
+                                        '${idx + 1}',
                                         style: TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
                                           fontSize:
                                               ResponsiveUtils.getBodyFontSize(
                                                       context) *
-                                                  0.85,
-                                          letterSpacing: 0.2,
+                                                  0.8,
                                         ),
                                       ),
                                     ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                        height:
-                            ResponsiveUtils.getColumnSpacing(context) * 1.5),
-
-                    // Main Content
-                    Text(
-                      'Your Entry',
-                      style: TextStyle(
-                        fontSize:
-                            ResponsiveUtils.getTitleFontSize(context) * 0.7,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.white
-                            : Colors.grey.shade800,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                    SizedBox(
-                        height:
-                            ResponsiveUtils.getColumnSpacing(context) * 0.75),
-
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(
-                          ResponsiveUtils.getCardBorderRadius(context)
-                              .toDouble()),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                        child: Container(
-                          padding: EdgeInsets.all(
-                              ResponsiveUtils.getDefaultPadding(context)
-                                  .toDouble()),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).brightness ==
-                                    Brightness.dark
-                                ? Colors.grey.shade800.withValues(alpha: 0.8)
-                                : Colors.grey.shade50.withValues(alpha: 0.8),
-                            borderRadius: BorderRadius.circular(
-                                ResponsiveUtils.getCardBorderRadius(context)
-                                    .toDouble()),
-                            border: Border.all(
-                              color: Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Colors.grey.shade700.withValues(alpha: 0.5)
-                                  : Colors.grey.shade200.withValues(alpha: 0.5),
-                              width: 1.5,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.06),
-                                blurRadius: 16,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
-                          ),
-                          child: Text(
-                            widget.entry.text,
-                            style: TextStyle(
-                              fontSize:
-                                  ResponsiveUtils.getBodyFontSize(context) *
-                                      0.95,
-                              height: 1.8,
-                              color: Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Colors.white
-                                  : Colors.grey.shade800,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                        height:
-                            ResponsiveUtils.getColumnSpacing(context) * 1.5),
-
-                    // AI Insights Section
-                    if (widget.entry.hasMood &&
-                        widget.entry.aiFeedback != null &&
-                        widget.entry.aiFeedback!.isNotEmpty)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Suggestion',
-                            style: TextStyle(
-                              fontSize:
-                                  ResponsiveUtils.getTitleFontSize(context) *
-                                      0.7,
-                              fontWeight: FontWeight.bold,
-                              color: Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Colors.white
-                                  : Colors.grey.shade800,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                          SizedBox(
-                              height:
-                                  ResponsiveUtils.getColumnSpacing(context) *
-                                      0.75),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                                ResponsiveUtils.getCardBorderRadius(context)
-                                    .toDouble()),
-                            child: BackdropFilter(
-                              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                              child: Container(
-                                padding: EdgeInsets.all(
-                                    ResponsiveUtils.getDefaultPadding(context)
-                                        .toDouble()),
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: Theme.of(context).brightness ==
-                                            Brightness.dark
-                                        ? [
-                                            Colors.blue.withValues(alpha: 0.15),
-                                            Colors.blue.withValues(alpha: 0.08),
-                                          ]
-                                        : [
-                                            Colors.blue.withValues(alpha: 0.1),
-                                            Colors.blue.withValues(alpha: 0.05),
-                                          ],
                                   ),
-                                  borderRadius: BorderRadius.circular(
-                                      ResponsiveUtils.getCardBorderRadius(
-                                              context)
-                                          .toDouble()),
-                                  border: Border.all(
-                                    color: Colors.blue.withValues(
-                                        alpha: Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? 0.4
-                                            : 0.3),
-                                    width: 1.5,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.blue.withValues(alpha: 0.1),
-                                      blurRadius: 16,
-                                      offset: const Offset(0, 8),
-                                    ),
-                                  ],
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Container(
-                                          width: ResponsiveUtils.getIconSize(
-                                                  context) *
-                                              1.25,
-                                          height: ResponsiveUtils.getIconSize(
-                                                  context) *
-                                              1.25,
-                                          decoration: BoxDecoration(
-                                            gradient: LinearGradient(
-                                              colors: [
-                                                Colors.blue.shade400,
-                                                Colors.blue.shade600,
-                                              ],
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                                ResponsiveUtils
-                                                        .getCardBorderRadius(
-                                                            context) *
-                                                    0.65),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.blue.shade400
-                                                    .withValues(alpha: 0.3),
-                                                blurRadius: 8,
-                                                offset: const Offset(0, 4),
-                                              ),
-                                            ],
-                                          ),
-                                          child: Icon(
-                                            Icons.lightbulb,
-                                            color: Colors.white,
-                                            size: ResponsiveUtils.getIconSize(
-                                                    context) *
-                                                0.7,
-                                          ),
-                                        ),
-                                        SizedBox(
-                                            width: ResponsiveUtils
-                                                    .getColumnSpacing(context) *
-                                                0.5),
-                                        Expanded(
-                                          child: Text(
-                                            'Insight',
-                                            style: TextStyle(
-                                              fontSize: ResponsiveUtils
-                                                      .getTitleFontSize(
-                                                          context) *
-                                                  0.65,
-                                              fontWeight: FontWeight.bold,
-                                              color: Theme.of(context)
-                                                          .brightness ==
-                                                      Brightness.dark
-                                                  ? Colors.blue.shade300
-                                                  : Colors.blue.shade700,
-                                              letterSpacing: 0.2,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    SizedBox(
-                                        height:
-                                            ResponsiveUtils.getColumnSpacing(
-                                                    context) *
-                                                0.5),
-                                    Text(
-                                      widget.entry.aiFeedback!,
+                                  SizedBox(
+                                      width: ResponsiveUtils.getColumnSpacing(
+                                              context) *
+                                          0.5),
+                                  Expanded(
+                                    child: Text(
+                                      step,
                                       style: TextStyle(
                                         fontSize:
                                             ResponsiveUtils.getBodyFontSize(
                                                     context) *
-                                                0.9,
-                                        height: 1.7,
+                                                0.95,
+                                        height: 1.6,
                                         color: Theme.of(context).brightness ==
                                                 Brightness.dark
                                             ? Colors.white
@@ -903,184 +861,17 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                                         letterSpacing: 0.1,
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 32),
-                        ],
-                      ),
-
-                    // Actionable Steps Section
-                    if (widget.entry.actionableSteps != null &&
-                        widget.entry.actionableSteps!.isNotEmpty)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Actionable Steps',
-                            style: TextStyle(
-                              fontSize:
-                                  ResponsiveUtils.getTitleFontSize(context) *
-                                      0.7,
-                              fontWeight: FontWeight.bold,
-                              color: Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Colors.white
-                                  : Colors.grey.shade800,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                          SizedBox(
-                              height:
-                                  ResponsiveUtils.getColumnSpacing(context) *
-                                      0.75),
-                          ...widget.entry.actionableSteps!
-                              .asMap()
-                              .entries
-                              .map((e) {
-                            int idx = e.key;
-                            String step = e.value;
-                            return Padding(
-                              padding: EdgeInsets.only(
-                                  bottom: ResponsiveUtils.getColumnSpacing(
-                                          context) *
-                                      0.75),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(
-                                    ResponsiveUtils.getCardBorderRadius(context)
-                                        .toDouble()),
-                                child: BackdropFilter(
-                                  filter:
-                                      ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                                  child: Container(
-                                    padding: EdgeInsets.all(
-                                        ResponsiveUtils.getDefaultPadding(
-                                                context)
-                                            .toDouble()),
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? [
-                                                Colors.green
-                                                    .withValues(alpha: 0.15),
-                                                Colors.green
-                                                    .withValues(alpha: 0.08),
-                                              ]
-                                            : [
-                                                Colors.green
-                                                    .withValues(alpha: 0.08),
-                                                Colors.green
-                                                    .withValues(alpha: 0.03),
-                                              ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(
-                                          ResponsiveUtils.getCardBorderRadius(
-                                                  context)
-                                              .toDouble()),
-                                      border: Border.all(
-                                        color: Colors.green.withValues(
-                                            alpha:
-                                                Theme.of(context).brightness ==
-                                                        Brightness.dark
-                                                    ? 0.35
-                                                    : 0.25),
-                                        width: 1.5,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.green
-                                              .withValues(alpha: 0.08),
-                                          blurRadius: 12,
-                                          offset: const Offset(0, 6),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Container(
-                                          width: ResponsiveUtils.getIconSize(
-                                                  context) *
-                                              1.1,
-                                          height: ResponsiveUtils.getIconSize(
-                                                  context) *
-                                              1.1,
-                                          decoration: BoxDecoration(
-                                            gradient: LinearGradient(
-                                              colors: [
-                                                Colors.green.shade400,
-                                                Colors.green.shade600,
-                                              ],
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                                ResponsiveUtils
-                                                        .getCardBorderRadius(
-                                                            context) *
-                                                    0.65),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.green.shade400
-                                                    .withValues(alpha: 0.3),
-                                                blurRadius: 8,
-                                                offset: const Offset(0, 4),
-                                              ),
-                                            ],
-                                          ),
-                                          child: Center(
-                                            child: Text(
-                                              '${idx + 1}',
-                                              style: TextStyle(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: ResponsiveUtils
-                                                        .getBodyFontSize(
-                                                            context) *
-                                                    0.8,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        SizedBox(
-                                            width: ResponsiveUtils
-                                                    .getColumnSpacing(context) *
-                                                0.5),
-                                        Expanded(
-                                          child: Text(
-                                            step,
-                                            style: TextStyle(
-                                              fontSize: ResponsiveUtils
-                                                      .getBodyFontSize(
-                                                          context) *
-                                                  0.95,
-                                              height: 1.6,
-                                              color: Theme.of(context)
-                                                          .brightness ==
-                                                      Brightness.dark
-                                                  ? Colors.white
-                                                  : Colors.grey.shade800,
-                                              fontWeight: FontWeight.w500,
-                                              letterSpacing: 0.1,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
                                   ),
-                                ),
+                                ],
                               ),
-                            );
-                          }),
-                          SizedBox(
-                              height:
-                                  ResponsiveUtils.getColumnSpacing(context)),
-                        ],
-                      ),
-                  ],
-                ),
+                            ),
+                          );
+                        }),
+                        SizedBox(
+                            height: ResponsiveUtils.getColumnSpacing(context)),
+                      ],
+                    ),
+                ],
               ),
             ),
           ),

@@ -10,6 +10,7 @@ import '../dialogs/app_dialogs.dart';
 import '../Service/notification_service.dart';
 import '../Theme/App_Theme.dart';
 import '../Widgets/Responsive_widget.dart';
+import '../Widgets/liquid_glass.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key});
@@ -239,15 +240,9 @@ class _NotificationSettingsScreenState
               if (!_preferences.enableNotifications)
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: padding * 0.5),
-                  child: Container(
+                  child: LiquidGlass(
+                    radius: 12,
                     padding: EdgeInsets.all(padding),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainer,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: theme.colorScheme.outline.withValues(alpha: 0.2),
-                      ),
-                    ),
                     child: Row(
                       children: [
                         Icon(
@@ -279,15 +274,9 @@ class _NotificationSettingsScreenState
 
   Widget _buildMasterToggleCard(
       ThemeData theme, double bodyFontSize, double padding) {
-    return Container(
+    return LiquidGlass(
+      radius: 16,
       padding: EdgeInsets.all(padding),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.2),
-        ),
-      ),
       child: Row(
         children: [
           Container(
@@ -356,15 +345,9 @@ class _NotificationSettingsScreenState
     required double bodyFontSize,
     required double padding,
   }) {
-    return Container(
+    return LiquidGlass(
+      radius: 16,
       padding: EdgeInsets.all(padding),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.2),
-        ),
-      ),
       child: Column(
         children: [
           Row(
@@ -424,7 +407,7 @@ class _NotificationSettingsScreenState
                   vertical: padding * 0.5,
                 ),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
+                  color: theme.inputDecorationTheme.fillColor,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: deepAqua.withValues(alpha: 0.3),
@@ -475,15 +458,9 @@ class _NotificationSettingsScreenState
     required double bodyFontSize,
     required double padding,
   }) {
-    return Container(
+    return LiquidGlass(
+      radius: 16,
       padding: EdgeInsets.all(padding),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.2),
-        ),
-      ),
       child: Column(
         children: [
           Row(

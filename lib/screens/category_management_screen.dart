@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../dialogs/app_dialogs.dart';
 import '../Service/category_service.dart';
 import '../Widgets/Responsive_widget.dart';
+import '../Widgets/liquid_glass.dart';
 
 /// Full-screen StatefulWidget for managing custom task categories.
 class CategoryManagementScreen extends StatefulWidget {
@@ -220,20 +221,9 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
       ThemeData theme, double bodyFontSize, Color onSurface, bool isDark) {
     final padding = ResponsiveUtils.getCardPadding(context);
 
-    return Container(
+    return LiquidGlass(
+      radius: ResponsiveUtils.getCardBorderRadius(context).toDouble(),
       padding: EdgeInsets.all(padding.toDouble()),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.grey.shade900.withValues(alpha: 0.5)
-            : Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(
-          ResponsiveUtils.getCardBorderRadius(context).toDouble(),
-        ),
-        border: Border.all(
-          color: onSurface.withValues(alpha: 0.1),
-          width: 1.5,
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -253,9 +243,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
               hintText: 'Enter category name',
               hintStyle: TextStyle(color: onSurface.withValues(alpha: 0.5)),
               filled: true,
-              fillColor: isDark
-                  ? Colors.grey.shade800.withValues(alpha: 0.5)
-                  : Colors.white,
+              fillColor: Theme.of(context).inputDecorationTheme.fillColor,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(
@@ -484,17 +472,9 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
     Color onSurface,
     bool isDark,
   ) {
-    return Container(
+    return LiquidGlass(
+      radius: 12,
       margin: const EdgeInsets.symmetric(vertical: 6.0),
-      decoration: BoxDecoration(
-        color:
-            isDark ? Colors.grey.shade800.withValues(alpha: 0.3) : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: onSurface.withValues(alpha: 0.1),
-          width: 1,
-        ),
-      ),
       child: ListTile(
         title: Text(
           category,

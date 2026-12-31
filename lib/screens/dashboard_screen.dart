@@ -4,7 +4,6 @@
 library;
 
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +27,7 @@ import 'pomodoro_screen.dart';
 import 'settings_screen.dart';
 import 'task_detail_page.dart';
 import 'task_list_screen.dart';
+import '../Widgets/liquid_glass.dart';
 
 /// Main dashboard StatefulWidget managing app navigation and screen lifecycle.
 class DashboardScreen extends StatefulWidget {
@@ -84,52 +84,58 @@ class _DashboardScreenState extends State<DashboardScreen> {
         backgroundColor: theme.scaffoldBackgroundColor,
         body: Row(
           children: [
-            NavigationRail(
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: _onItemTapped,
-              backgroundColor: theme.colorScheme.surface,
-              selectedIconTheme: IconThemeData(
-                color: theme.colorScheme.primary,
-                size: 28,
+            LiquidGlass(
+              radius: 28,
+              floating: true,
+              margin: const EdgeInsets.fromLTRB(16, 16, 0, 16),
+              child: NavigationRail(
+                selectedIndex: _selectedIndex,
+                onDestinationSelected: _onItemTapped,
+                backgroundColor: Colors.transparent,
+                indicatorColor:
+                    theme.colorScheme.primary.withValues(alpha: 0.22),
+                selectedIconTheme: IconThemeData(
+                  color: theme.colorScheme.onSurface,
+                  size: 28,
+                ),
+                unselectedIconTheme: IconThemeData(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                  size: 24,
+                ),
+                selectedLabelTextStyle: TextStyle(
+                  color: theme.colorScheme.onSurface,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+                unselectedLabelTextStyle: TextStyle(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                  fontSize: 12,
+                ),
+                labelType: NavigationRailLabelType.all,
+                destinations: const [
+                  NavigationRailDestination(
+                    icon: Icon(Icons.home_rounded),
+                    label: Text('Home'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.menu_book_rounded),
+                    label: Text('Journal'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.task_alt_rounded),
+                    label: Text('Tasks'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.analytics_rounded),
+                    label: Text('Analytics'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.settings_rounded),
+                    label: Text('Settings'),
+                  ),
+                ],
               ),
-              unselectedIconTheme: IconThemeData(
-                color: theme.unselectedWidgetColor,
-                size: 24,
-              ),
-              selectedLabelTextStyle: TextStyle(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-              ),
-              unselectedLabelTextStyle: TextStyle(
-                color: theme.unselectedWidgetColor,
-                fontSize: 12,
-              ),
-              labelType: NavigationRailLabelType.all,
-              destinations: const [
-                NavigationRailDestination(
-                  icon: Icon(Icons.home_rounded),
-                  label: Text('Home'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.menu_book_rounded),
-                  label: Text('Journal'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.task_alt_rounded),
-                  label: Text('Tasks'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.person_rounded),
-                  label: Text('Analytics'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.settings_rounded),
-                  label: Text('Settings'),
-                ),
-              ],
             ),
-            const VerticalDivider(thickness: 1, width: 1),
             Expanded(
               child: _screens[_selectedIndex],
             ),
@@ -140,47 +146,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      body: _screens[_selectedIndex],
-      bottomNavigationBar: ResponsiveUtils.isWeb(context)
-          ? null
-          : ClipRRect(
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(30),
-                topRight: Radius.circular(30),
-              ),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: Container(
-                  decoration: getGlassNavBarDecoration(
-                      context, theme.brightness == Brightness.dark),
-                  child: BottomNavigationBar(
-                    items: const [
-                      BottomNavigationBarItem(
-                          icon: Icon(Icons.home_rounded), label: 'Home'),
-                      BottomNavigationBarItem(
-                          icon: Icon(Icons.menu_book_rounded),
-                          label: 'Journal'),
-                      BottomNavigationBarItem(
-                          icon: Icon(Icons.task_alt_rounded), label: 'Tasks'),
-                      BottomNavigationBarItem(
-                          icon: Icon(Icons.analytics_rounded),
-                          label: 'Analytics'),
-                      BottomNavigationBarItem(
-                          icon: Icon(Icons.settings_rounded),
-                          label: 'Settings'),
-                    ],
-                    currentIndex: _selectedIndex,
-                    selectedItemColor: theme.colorScheme.primary,
-                    unselectedItemColor: theme.unselectedWidgetColor,
-                    backgroundColor: Colors.transparent,
-                    type: BottomNavigationBarType.fixed,
-                    showUnselectedLabels: ResponsiveUtils.isTablet(context),
-                    onTap: _onItemTapped,
-                    elevation: 0,
-                  ),
-                ),
-              ),
-            ),
+      // Pages scroll behind the glass bar and leave room for it at their end.
+      extendBody: true,
+      body: Builder(builder: (context) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          // Keeps the add buttons of the pages above the bar.
+          data: media.copyWith(
+            viewPadding:
+                media.viewPadding.copyWith(bottom: media.padding.bottom),
+          ),
+          child: _screens[_selectedIndex],
+        );
+      }),
+      bottomNavigationBar: LiquidNavBar(
+        currentIndex: _selectedIndex,
+        onTap: _onItemTapped,
+        items: const [
+          BottomNavigationBarItem(
+              icon: Icon(Icons.home_rounded), label: 'Home'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.menu_book_rounded), label: 'Journal'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.task_alt_rounded), label: 'Tasks'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.analytics_rounded), label: 'Analytics'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.settings_rounded), label: 'Settings'),
+        ],
+      ),
     );
   }
 }
@@ -334,6 +328,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     final onSurface = theme.colorScheme.onSurface;
 
     return SafeArea(
+      bottom: false,
       child: Center(
         // Constrain max width for web layout (1200px), fill for mobile
         child: ConstrainedBox(
@@ -342,7 +337,9 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
           ),
           // ScrollView: prevent overflow on small screens
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(ResponsiveUtils.getDefaultPadding(context)),
+            padding: EdgeInsets.all(
+                    ResponsiveUtils.getDefaultPadding(context)) +
+                EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -435,6 +432,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                       physics:
                           const NeverScrollableScrollPhysics(), // Prevent nested scroll
                       shrinkWrap: true, // Size to children, not full viewport
+                      padding: EdgeInsets.zero,
                       crossAxisCount:
                           ResponsiveUtils.getGridCrossAxisCount(context),
                       crossAxisSpacing:
@@ -452,7 +450,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                           context,
                           title: 'Tasks Due Today',
                           value: tasksDueToday.toString(),
-                          color: softBlue,
+                          color: theme.colorScheme.primary,
                           icon: Icons.access_time_filled_rounded,
                           onTap: () => Navigator.push(
                               context,
@@ -642,13 +640,9 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     return Container(
       margin: EdgeInsets.only(
           bottom: ResponsiveUtils.getDefaultPadding(context) * 0.6),
-      child: Card(
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(
-              ResponsiveUtils.getCardPadding(context) * 0.75),
-        ),
-        color: theme.cardTheme.color,
+      child: LiquidGlass(
+        radius: ResponsiveUtils.getCardPadding(context) * 0.75,
+        margin: const EdgeInsets.all(4),
         child: ListTile(
           contentPadding: EdgeInsets.symmetric(
             horizontal: ResponsiveUtils.getCardPadding(context),
@@ -740,8 +734,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     final user = FirebaseAuth.instance.currentUser;
     // Guard: Return empty widget if user is not authenticated
     if (user == null) return const SizedBox.shrink();
-    // The card stays light blue in both themes, so its text is always dark.
-    const cardText = Color(0xFF10212B);
+    final cardText = Theme.of(context).colorScheme.onSurface;
 
     // StreamBuilder: Listen to latest mood check-in for current user
     // Updates widget whenever user logs a new mood today
@@ -790,135 +783,61 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
           borderRadius:
               BorderRadius.circular(ResponsiveUtils.getCardPadding(context)),
           onTap: _showMoodSelectionDialog,
-          child: ClipRRect(
-            borderRadius:
-                BorderRadius.circular(ResponsiveUtils.getCardPadding(context)),
-            // BackdropFilter: Apply 15px blur creating glassmorphic frosted glass effect
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-              // Container: Main card body with gradient and shadows
-              child: Container(
-                padding:
-                    EdgeInsets.all(ResponsiveUtils.getCardPadding(context)),
-                // BoxDecoration: Glassmorphic styling with gradient, border, and shadow layers
-                decoration: BoxDecoration(
-                  // LinearGradient: Diagonal blue gradient with decreasing opacity (top-left to bottom-right)
-                  // Creates subtle depth effect: bright blue top-left, fading to light cyan bottom-right
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      const Color(0xFF68D9FF)
-                          .withValues(alpha: 0.8), // Bright cyan (80%)
-                      const Color.fromARGB(255, 141, 222, 249)
-                          .withValues(alpha: 0.6), // Medium cyan (60%)
-                      const Color.fromARGB(255, 200, 243, 255)
-                          .withValues(alpha: 0.4), // Light cyan (40%)
+          child: LiquidGlass(
+            radius: ResponsiveUtils.getCardPadding(context),
+            padding: EdgeInsets.all(ResponsiveUtils.getCardPadding(context)),
+            tint: const Color(0xFF38B6E8),
+            child: Row(
+              children: [
+                // Mood emoji: Large display (40-56px depending on device)
+                Text(
+                  emoji,
+                  style: TextStyle(
+                    // Responsive sizing: Larger for web/tablet, smaller for mobile
+                    fontSize: ResponsiveUtils.isWeb(context)
+                        ? 56
+                        : ResponsiveUtils.isTablet(context)
+                            ? 48
+                            : 40,
+                  ),
+                ),
+                // Horizontal spacer: Separate emoji from text
+                SizedBox(
+                    width: ResponsiveUtils.getDefaultPadding(context) * 0.75),
+                // Expanded: Text column fills remaining horizontal space
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Headline text: Shows mood status or prompt
+                      // Responsive font size based on device type
+                      Text(
+                        headline,
+                        style: TextStyle(
+                          fontSize: ResponsiveUtils.getTitleFontSize(context),
+                          fontWeight: FontWeight.bold,
+                          color: cardText,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      // Subtitle text: Instruction or timestamp info
+                      // 75% opacity for subtle appearance
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: ResponsiveUtils.getBodyFontSize(context),
+                          color: cardText.withValues(alpha: 0.75),
+                        ),
+                      ),
                     ],
-                    stops: const [
-                      0.0,
-                      0.5,
-                      1.0
-                    ], // Evenly distributed color stops
                   ),
-                  borderRadius: BorderRadius.circular(
-                      ResponsiveUtils.getCardPadding(context)),
-                  // White border with 60% opacity for glass frame effect
-                  border: Border.all(
-                    color: const Color.fromARGB(255, 255, 255, 255)
-                        .withValues(alpha: 0.6),
-                    width: 3,
-                  ),
-                  // Multiple box shadows: Create layered 3D depth effect
-                  boxShadow: [
-                    // Deep shadow (layer 1): Bottom dark shadow for primary depth
-                    BoxShadow(
-                      color: const Color.fromARGB(255, 0, 157, 255)
-                          .withValues(alpha: 0.15), // Blue-tinted shadow
-                      blurRadius: 5,
-                      offset: const Offset(0, 12), // Downward offset
-                      spreadRadius: 2, // Shadow spreads 2px
-                    ),
-                    // Medium shadow (layer 2): Closer shadow for subtle depth
-                    BoxShadow(
-                      color: const Color.fromARGB(255, 28, 191, 255)
-                          .withValues(alpha: 0.1),
-                      blurRadius: 1,
-                      offset: const Offset(0, 6),
-                    ),
-                    // Subtle inner shadow (layer 3): Top-left inner glow for glass effect
-                    BoxShadow(
-                      color: Colors.white.withValues(alpha: 0.3),
-                      blurRadius: 8,
-                      offset: const Offset(0, -2), // Upward offset
-                      spreadRadius: -1,
-                    ),
-                    // Highlight shadow (layer 4): Top-left light glow for shine effect
-                    BoxShadow(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      blurRadius: 12,
-                      offset: const Offset(-3, -3), // Top-left diagonal
-                      spreadRadius: -2,
-                    ),
-                  ],
                 ),
-                // Row: Horizontal layout with mood emoji on left, text on right
-                child: Row(
-                  children: [
-                    // Mood emoji: Large display (40-56px depending on device)
-                    Text(
-                      emoji,
-                      style: TextStyle(
-                        // Responsive sizing: Larger for web/tablet, smaller for mobile
-                        fontSize: ResponsiveUtils.isWeb(context)
-                            ? 56
-                            : ResponsiveUtils.isTablet(context)
-                                ? 48
-                                : 40,
-                      ),
-                    ),
-                    // Horizontal spacer: Separate emoji from text
-                    SizedBox(
-                        width:
-                            ResponsiveUtils.getDefaultPadding(context) * 0.75),
-                    // Expanded: Text column fills remaining horizontal space
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Headline text: Shows mood status or prompt
-                          // Responsive font size based on device type
-                          Text(
-                            headline,
-                            style: TextStyle(
-                              fontSize:
-                                  ResponsiveUtils.getTitleFontSize(context),
-                              fontWeight: FontWeight.bold,
-                              color: cardText,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          // Subtitle text: Instruction or timestamp info
-                          // 75% opacity for subtle appearance
-                          Text(
-                            subtitle,
-                            style: TextStyle(
-                              fontSize:
-                                  ResponsiveUtils.getBodyFontSize(context),
-                              color: cardText.withValues(alpha: 0.75),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Edit icon: Visual indicator that card is tappable/editable
-                    Icon(
-                      Icons.edit_rounded,
-                      color: cardText.withValues(alpha: 0.6),
-                    ),
-                  ],
+                // Edit icon: Visual indicator that card is tappable/editable
+                Icon(
+                  Icons.edit_rounded,
+                  color: cardText.withValues(alpha: 0.6),
                 ),
-              ),
+              ],
             ),
           ),
         );
@@ -949,13 +868,9 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       // Card: Material elevated container with shadow
-      child: Card(
-        elevation: 4, // Provides depth/shadow appearance
-        shape: RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(ResponsiveUtils.getCardPadding(context))),
-        color: theme.cardTheme.color,
-        // Padding: Inner spacing from card edge to content
+      child: LiquidGlass(
+        radius: ResponsiveUtils.getCardPadding(context),
+        margin: const EdgeInsets.all(4),
         child: Padding(
           padding: EdgeInsets.all(ResponsiveUtils.getCardPadding(context)),
           // Column: Vertical layout with icon/value row at top, title at bottom
@@ -1019,7 +934,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
       return _buildOverviewCard(context,
           title: 'Study Time',
           value: '-/-',
-          color: softBlue,
+          color: Theme.of(context).colorScheme.primary,
           icon: Icons.bar_chart_rounded);
     }
 
@@ -1088,13 +1003,9 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                               focusService: widget.focusService))),
                   borderRadius: BorderRadius.circular(16),
                   // Card: Material elevated container
-                  child: Card(
-                    elevation: 4,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                            ResponsiveUtils.getCardPadding(context))),
-                    color: theme.cardTheme.color,
-                    // Padding: Inner spacing
+                  child: LiquidGlass(
+                    radius: ResponsiveUtils.getCardPadding(context),
+                    margin: const EdgeInsets.all(4),
                     child: Padding(
                       padding: EdgeInsets.all(
                           ResponsiveUtils.getCardPadding(context)),
@@ -1108,7 +1019,10 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                             children: [
                               // Icon: Bar chart indicating study tracking
                               Icon(Icons.bar_chart_rounded,
-                                  color: softBlue.withValues(alpha: 0.7),
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .primary
+                                      .withValues(alpha: 0.7),
                                   size: ResponsiveUtils.getIconSize(context)),
                               // Container: Badge showing study hours progress
                               const SizedBox(width: 8),
@@ -1126,14 +1040,19 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                                                 ? 4
                                                 : 6),
                                     decoration: BoxDecoration(
-                                      color: softBlue.withValues(alpha: 0.15),
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary
+                                          .withValues(alpha: 0.15),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     // Value text: "2.5/4 Hrs" formatted display
                                     child: Text(value,
                                         style: TextStyle(
-                                            color:
-                                                softBlue.withValues(alpha: 0.9),
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                                .withValues(alpha: 0.9),
                                             fontWeight: FontWeight.bold,
                                             fontSize: ResponsiveUtils
                                                 .getTitleFontSize(context))),

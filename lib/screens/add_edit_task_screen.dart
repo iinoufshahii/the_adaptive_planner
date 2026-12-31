@@ -3,8 +3,6 @@
 /// Uses glass-effect card styling to match journal screen aesthetic with dark mode support.
 library;
 
-import 'dart:ui';
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -16,6 +14,7 @@ import '../Service/task_service.dart';
 import '../Theme/App_Theme.dart';
 import '../Widgets/Responsive_widget.dart';
 import '../utils/task_logic.dart';
+import '../Widgets/liquid_glass.dart';
 
 /// StatefulWidget for task form with optional editing mode.
 class AddEditTaskScreen extends StatefulWidget {
@@ -246,83 +245,49 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Form title card with glass effect
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                        ResponsiveUtils.getCardBorderRadius(context)
-                            .toDouble()),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? Colors.grey.shade900.withValues(alpha: 0.9)
-                              : Colors.white.withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(
-                              ResponsiveUtils.getCardBorderRadius(context)
-                                  .toDouble()),
-                          border: Border.all(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.1)
-                                : Colors.white.withValues(alpha: 0.2),
-                            width: 1.5,
+                  LiquidGlass(
+                    radius:
+                        ResponsiveUtils.getCardBorderRadius(context).toDouble(),
+                    padding: EdgeInsets.all(
+                        ResponsiveUtils.getCardPadding(context).toDouble() *
+                            1.2),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isEditing ? 'Edit this task' : 'Create a new task',
+                          style: TextStyle(
+                            fontSize:
+                                ResponsiveUtils.getTitleFontSize(context) * 0.8,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : Colors.grey.shade900,
+                            letterSpacing: 0.3,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
                         ),
-                        padding: EdgeInsets.all(
-                            ResponsiveUtils.getCardPadding(context).toDouble() *
-                                1.2),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isEditing
-                                  ? 'Edit this task'
-                                  : 'Create a new task',
-                              style: TextStyle(
-                                fontSize:
-                                    ResponsiveUtils.getTitleFontSize(context) *
-                                        0.8,
-                                fontWeight: FontWeight.bold,
-                                color: isDark
-                                    ? Colors.white
-                                    : Colors.grey.shade900,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                            SizedBox(
-                                height:
-                                    ResponsiveUtils.getColumnSpacing(context) *
-                                        0.75),
-                            _buildTextInput(
-                              context: context,
-                              controller: _titleController,
-                              label: 'Task Title',
-                              validator: (v) {
-                                if (v == null || v.trim().isEmpty) {
-                                  return 'Please enter a title.';
-                                }
-                                return null;
-                              },
-                            ),
-                            SizedBox(
-                                height:
-                                    ResponsiveUtils.getColumnSpacing(context) *
-                                        0.75),
-                            _buildTextInput(
-                              context: context,
-                              controller: _descriptionController,
-                              label: 'Description (Optional)',
-                              maxLines: 3,
-                            ),
-                          ],
+                        SizedBox(
+                            height: ResponsiveUtils.getColumnSpacing(context) *
+                                0.75),
+                        _buildTextInput(
+                          context: context,
+                          controller: _titleController,
+                          label: 'Task Title',
+                          validator: (v) {
+                            if (v == null || v.trim().isEmpty) {
+                              return 'Please enter a title.';
+                            }
+                            return null;
+                          },
                         ),
-                      ),
+                        SizedBox(
+                            height: ResponsiveUtils.getColumnSpacing(context) *
+                                0.75),
+                        _buildTextInput(
+                          context: context,
+                          controller: _descriptionController,
+                          label: 'Description (Optional)',
+                          maxLines: 3,
+                        ),
+                      ],
                     ),
                   ),
                   SizedBox(
@@ -330,86 +295,55 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
                           ResponsiveUtils.getColumnSpacing(context).toDouble() *
                               1.2),
                   // Details card with glass effect
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                        ResponsiveUtils.getCardBorderRadius(context)
-                            .toDouble()),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? Colors.grey.shade900.withValues(alpha: 0.9)
-                              : Colors.white.withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(
-                              ResponsiveUtils.getCardBorderRadius(context)
-                                  .toDouble()),
-                          border: Border.all(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.1)
-                                : Colors.white.withValues(alpha: 0.2),
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
+                  LiquidGlass(
+                    radius:
+                        ResponsiveUtils.getCardBorderRadius(context).toDouble(),
+                    padding: EdgeInsets.all(
+                        ResponsiveUtils.getCardPadding(context).toDouble() *
+                            1.2),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildDeadlinePicker(context),
+                        SizedBox(
+                            height: ResponsiveUtils.getColumnSpacing(context) *
+                                0.75),
+                        _buildDropdown<TaskRepeat>(
+                          context: context,
+                          label: 'Repeat',
+                          value: _selectedRepeat,
+                          items: TaskRepeat.values,
+                          labelOf: (r) => r.label,
+                          onChanged: (val) =>
+                              setState(() => _selectedRepeat = val!),
                         ),
-                        padding: EdgeInsets.all(
-                            ResponsiveUtils.getCardPadding(context).toDouble() *
-                                1.2),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildDeadlinePicker(context),
-                            SizedBox(
-                                height:
-                                    ResponsiveUtils.getColumnSpacing(context) *
-                                        0.75),
-                            _buildDropdown<TaskRepeat>(
-                              context: context,
-                              label: 'Repeat',
-                              value: _selectedRepeat,
-                              items: TaskRepeat.values,
-                              labelOf: (r) => r.label,
-                              onChanged: (val) =>
-                                  setState(() => _selectedRepeat = val!),
-                            ),
-                            SizedBox(
-                                height:
-                                    ResponsiveUtils.getColumnSpacing(context) *
-                                        0.75),
-                            _buildDropdown<TaskPriority>(
-                              context: context,
-                              label: 'Priority',
-                              value: _selectedPriority,
-                              items: TaskPriority.values,
-                              onChanged: (val) =>
-                                  setState(() => _selectedPriority = val!),
-                            ),
-                            SizedBox(
-                                height:
-                                    ResponsiveUtils.getColumnSpacing(context) *
-                                        0.75),
-                            _buildCategoryDropdown(context),
-                            SizedBox(
-                                height:
-                                    ResponsiveUtils.getColumnSpacing(context) *
-                                        0.75),
-                            _buildDropdown<TaskEnergyLevel>(
-                              context: context,
-                              label: 'Required Energy',
-                              value: _selectedEnergy,
-                              items: TaskEnergyLevel.values,
-                              onChanged: (val) =>
-                                  setState(() => _selectedEnergy = val!),
-                            ),
-                          ],
+                        SizedBox(
+                            height: ResponsiveUtils.getColumnSpacing(context) *
+                                0.75),
+                        _buildDropdown<TaskPriority>(
+                          context: context,
+                          label: 'Priority',
+                          value: _selectedPriority,
+                          items: TaskPriority.values,
+                          onChanged: (val) =>
+                              setState(() => _selectedPriority = val!),
                         ),
-                      ),
+                        SizedBox(
+                            height: ResponsiveUtils.getColumnSpacing(context) *
+                                0.75),
+                        _buildCategoryDropdown(context),
+                        SizedBox(
+                            height: ResponsiveUtils.getColumnSpacing(context) *
+                                0.75),
+                        _buildDropdown<TaskEnergyLevel>(
+                          context: context,
+                          label: 'Required Energy',
+                          value: _selectedEnergy,
+                          items: TaskEnergyLevel.values,
+                          onChanged: (val) =>
+                              setState(() => _selectedEnergy = val!),
+                        ),
+                      ],
                     ),
                   ),
                   SizedBox(
@@ -417,57 +351,29 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
                           ResponsiveUtils.getColumnSpacing(context).toDouble() *
                               1.5),
                   // Submit button with glass effect
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                        ResponsiveUtils.getCardBorderRadius(context)
-                            .toDouble()),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? Colors.grey.shade900.withValues(alpha: 0.9)
-                              : Colors.white.withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(
-                              ResponsiveUtils.getCardBorderRadius(context)
-                                  .toDouble()),
-                          border: Border.all(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.1)
-                                : Colors.white.withValues(alpha: 0.2),
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
+                  LiquidGlass(
+                    radius:
+                        ResponsiveUtils.getCardBorderRadius(context).toDouble(),
+                    padding: EdgeInsets.all(
+                        ResponsiveUtils.getCardPadding(context).toDouble() *
+                            1.2),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _saveTask,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: theme.colorScheme.primary,
+                          padding: const EdgeInsets.symmetric(vertical: 18),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                         ),
-                        padding: EdgeInsets.all(
-                            ResponsiveUtils.getCardPadding(context).toDouble() *
-                                1.2),
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: _saveTask,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: theme.colorScheme.primary,
-                              padding: const EdgeInsets.symmetric(vertical: 18),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12)),
-                            ),
-                            child: Text(
-                              isEditing ? 'Update Task' : 'Create Task',
-                              style: TextStyle(
-                                fontSize:
-                                    ResponsiveUtils.getBodyFontSize(context) *
-                                        1.15,
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.onPrimary,
-                              ),
-                            ),
+                        child: Text(
+                          isEditing ? 'Update Task' : 'Create Task',
+                          style: TextStyle(
+                            fontSize:
+                                ResponsiveUtils.getBodyFontSize(context) * 1.15,
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.onPrimary,
                           ),
                         ),
                       ),
@@ -503,9 +409,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
         labelText: label,
         labelStyle: TextStyle(color: onSurface.withValues(alpha: 0.7)),
         filled: true,
-        fillColor: isDark
-            ? Colors.grey.shade800.withValues(alpha: 0.5)
-            : Colors.grey.shade50,
+        fillColor: Theme.of(context).inputDecorationTheme.fillColor,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
@@ -592,7 +496,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
+            color: theme.inputDecorationTheme.fillColor,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: onSurface.withValues(alpha: 0.15)),
           ),
@@ -640,7 +544,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
+                  color: theme.inputDecorationTheme.fillColor,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: onSurface.withValues(alpha: 0.15)),
                 ),
@@ -679,7 +583,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
+                color: theme.inputDecorationTheme.fillColor,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: onSurface.withValues(alpha: 0.15)),
               ),

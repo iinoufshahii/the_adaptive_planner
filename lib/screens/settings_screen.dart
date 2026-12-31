@@ -20,6 +20,7 @@ import '../Widgets/Responsive_widget.dart';
 import 'category_management_screen.dart';
 import 'notification_settings_screen.dart';
 import 'welcome_screen.dart';
+import '../Widgets/liquid_glass.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -726,7 +727,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             maxWidth: isWeb ? 800 : double.infinity,
           ),
           child: ListView(
-            padding: EdgeInsets.all(padding.toDouble()),
+            padding: EdgeInsets.all(padding.toDouble()) +
+                EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
             children: [
               // Profile Header Section
               _buildProfileHeader(user, bodyFontSize, padding),
@@ -847,15 +849,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Stack(
       children: [
-        Container(
+        LiquidGlass(
+          radius: 16,
           padding: EdgeInsets.all(padding),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: theme.colorScheme.outline.withValues(alpha: 0.2),
-            ),
-          ),
           child: Column(
             children: [
               Center(

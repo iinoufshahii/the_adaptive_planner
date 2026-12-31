@@ -14,6 +14,7 @@ import '../Service/journal_service.dart';
 import '../Widgets/Responsive_widget.dart';
 import '../dialogs/app_dialogs.dart';
 import 'journal_screen.dart';
+import '../Widgets/liquid_glass.dart';
 
 // --- Common UI Components ---
 
@@ -22,38 +23,11 @@ Widget _buildDateTimeCard(BuildContext context, DateTime date,
     {required bool isNewEntry}) {
   final theme = Theme.of(context);
 
-  return ClipRRect(
-    borderRadius: BorderRadius.circular(24),
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-      child: Container(
-        padding: const EdgeInsets.all(28),
+  return LiquidGlass(
+    radius: 24,
+    padding: const EdgeInsets.all(28),
+    child: SizedBox(
         width: double.infinity,
-        decoration: BoxDecoration(
-          color: theme.cardTheme.color?.withValues(alpha: 0.85) ?? Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.6),
-            width: 2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.15),
-              blurRadius: 32,
-              offset: const Offset(0, 16),
-            ),
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 16,
-              offset: const Offset(0, 8),
-            ),
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -108,9 +82,7 @@ Widget _buildDateTimeCard(BuildContext context, DateTime date,
               ],
             ),
           ],
-        ),
-      ),
-    ),
+        )),
   );
 }
 
@@ -119,32 +91,10 @@ Widget _buildTextInputField(
     BuildContext context, TextEditingController controller, String hintText) {
   final theme = Theme.of(context);
 
-  return ClipRRect(
-    borderRadius: BorderRadius.circular(20),
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-      child: Container(
+  return LiquidGlass(
+    radius: 20,
+    child: Container(
         constraints: const BoxConstraints(minHeight: 300),
-        decoration: BoxDecoration(
-          color: theme.cardTheme.color?.withValues(alpha: 0.9) ?? Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.5),
-            width: 1.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 24,
-              offset: const Offset(0, 12),
-            ),
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
         child: TextField(
           controller: controller,
           decoration: InputDecoration(
@@ -169,9 +119,7 @@ Widget _buildTextInputField(
             fontWeight: FontWeight.w500,
             letterSpacing: 0.2,
           ),
-        ),
-      ),
-    ),
+        )),
   );
 }
 
@@ -353,7 +301,6 @@ class _NewJournalEntryScreenState extends State<NewJournalEntryScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDarkMode = theme.brightness == Brightness.dark;
     final padding = ResponsiveUtils.getDefaultPadding(context);
     final borderRadius = ResponsiveUtils.getCardBorderRadius(context);
     final isWeb = ResponsiveUtils.isWeb(context);
@@ -374,15 +321,8 @@ class _NewJournalEntryScreenState extends State<NewJournalEntryScreen> {
           margin:
               EdgeInsets.all(ResponsiveUtils.getColumnSpacing(context) * 0.5),
           decoration: BoxDecoration(
-            color:
-                theme.cardTheme.color?.withValues(alpha: 0.9) ?? Colors.white,
+            color: theme.inputDecorationTheme.fillColor,
             borderRadius: BorderRadius.circular(borderRadius.toDouble() * 0.75),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 8,
-              ),
-            ],
           ),
           child: IconButton(
             icon: Icon(Icons.close, color: theme.colorScheme.onSurface),
@@ -390,74 +330,57 @@ class _NewJournalEntryScreenState extends State<NewJournalEntryScreen> {
           ),
         ),
       ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: isDarkMode
-                ? [
-                    theme.scaffoldBackgroundColor,
-                    theme.scaffoldBackgroundColor,
-                  ]
-                : [
-                    Colors.blue.shade50,
-                    Colors.white,
-                  ],
-          ),
-        ),
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    padding.toDouble(),
-                    padding.toDouble(),
-                    padding.toDouble(),
-                    padding.toDouble(),
-                  ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: isWeb ? 900 : double.infinity,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildDateTimeCard(context, DateTime.now(),
-                              isNewEntry: true),
-                          const SizedBox(height: 24),
-                          Text(
-                            'Your Entry',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.8),
-                            ),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  padding.toDouble(),
+                  padding.toDouble(),
+                  padding.toDouble(),
+                  padding.toDouble(),
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: isWeb ? 900 : double.infinity,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildDateTimeCard(context, DateTime.now(),
+                            isNewEntry: true),
+                        const SizedBox(height: 24),
+                        Text(
+                          'Your Entry',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.onSurface
+                                .withValues(alpha: 0.8),
                           ),
-                          const SizedBox(height: 12),
-                          _buildTextInputField(
-                            context,
-                            _textController,
-                            "Write your journal entry here...",
-                          ),
-                          const SizedBox(height: 24),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 12),
+                        _buildTextInputField(
+                          context,
+                          _textController,
+                          "Write your journal entry here...",
+                        ),
+                        const SizedBox(height: 24),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
-            _buildActionButton(
-              context,
-              label: 'Save Entry',
-              onPressed: _saveEntry,
-            ),
-          ],
-        ),
+          ),
+          _buildActionButton(
+            context,
+            label: 'Save Entry',
+            onPressed: _saveEntry,
+          ),
+        ],
       ),
     );
   }
@@ -597,7 +520,6 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDarkMode = theme.brightness == Brightness.dark;
     final padding = ResponsiveUtils.getDefaultPadding(context);
     final borderRadius = ResponsiveUtils.getCardBorderRadius(context);
     final isWeb = ResponsiveUtils.isWeb(context);
@@ -618,15 +540,8 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen> {
           margin:
               EdgeInsets.all(ResponsiveUtils.getColumnSpacing(context) * 0.5),
           decoration: BoxDecoration(
-            color:
-                theme.cardTheme.color?.withValues(alpha: 0.9) ?? Colors.white,
+            color: theme.inputDecorationTheme.fillColor,
             borderRadius: BorderRadius.circular(borderRadius.toDouble() * 0.75),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 8,
-              ),
-            ],
           ),
           child: IconButton(
             icon: Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
@@ -634,74 +549,57 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen> {
           ),
         ),
       ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: isDarkMode
-                ? [
-                    theme.scaffoldBackgroundColor,
-                    theme.scaffoldBackgroundColor,
-                  ]
-                : [
-                    Colors.blue.shade50,
-                    Colors.white,
-                  ],
-          ),
-        ),
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    padding.toDouble(),
-                    padding.toDouble(),
-                    padding.toDouble(),
-                    padding.toDouble(),
-                  ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: isWeb ? 900 : double.infinity,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildDateTimeCard(context, widget.entry.date,
-                              isNewEntry: false),
-                          const SizedBox(height: 24),
-                          Text(
-                            'Your Entry',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.8),
-                            ),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  padding.toDouble(),
+                  padding.toDouble(),
+                  padding.toDouble(),
+                  padding.toDouble(),
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: isWeb ? 900 : double.infinity,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildDateTimeCard(context, widget.entry.date,
+                            isNewEntry: false),
+                        const SizedBox(height: 24),
+                        Text(
+                          'Your Entry',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.onSurface
+                                .withValues(alpha: 0.8),
                           ),
-                          const SizedBox(height: 12),
-                          _buildTextInputField(
-                            context,
-                            _textController,
-                            "Edit your journal entry...",
-                          ),
-                          const SizedBox(height: 24),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 12),
+                        _buildTextInputField(
+                          context,
+                          _textController,
+                          "Edit your journal entry...",
+                        ),
+                        const SizedBox(height: 24),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
-            _buildActionButton(
-              context,
-              label: 'Update Entry',
-              onPressed: _updateEntry,
-            ),
-          ],
-        ),
+          ),
+          _buildActionButton(
+            context,
+            label: 'Update Entry',
+            onPressed: _updateEntry,
+          ),
+        ],
       ),
     );
   }
