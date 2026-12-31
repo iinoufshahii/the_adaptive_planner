@@ -230,7 +230,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
           Text(
             _editingCategoryName != null ? 'Edit Category' : 'Add New Category',
             style: TextStyle(
-              fontSize: bodyFontSize * 1.1,
+              fontSize: ResponsiveUtils.getBodyFontSize(context),
               fontWeight: FontWeight.w600,
               color: onSurface,
             ),
@@ -339,7 +339,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
         Text(
           'Your Categories',
           style: TextStyle(
-            fontSize: bodyFontSize * 1.1,
+            fontSize: ResponsiveUtils.getBodyFontSize(context),
             fontWeight: FontWeight.w600,
             color: onSurface,
           ),
@@ -380,7 +380,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                     child: Text(
                       'No custom categories yet. Add one to get started!',
                       style: TextStyle(
-                        fontSize: bodyFontSize * 0.9,
+                        fontSize: ResponsiveUtils.getSmallFontSize(context),
                         color: onSurface.withValues(alpha: 0.6),
                         fontStyle: FontStyle.italic,
                       ),
@@ -429,7 +429,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                 Text(
                   'Default Categories (Protected)',
                   style: TextStyle(
-                    fontSize: bodyFontSize * 0.95,
+                    fontSize: ResponsiveUtils.getBodyFontSize(context),
                     fontWeight: FontWeight.w600,
                     color: onSurface.withValues(alpha: 0.7),
                   ),
@@ -444,7 +444,9 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
                         (cat) => Chip(
                           label: Text(
                             cat,
-                            style: TextStyle(fontSize: bodyFontSize * 0.9),
+                            style: TextStyle(
+                                fontSize:
+                                    ResponsiveUtils.getSmallFontSize(context)),
                           ),
                           backgroundColor:
                               theme.colorScheme.primary.withValues(alpha: 0.2),

@@ -850,7 +850,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Stack(
       children: [
         LiquidGlass(
-          radius: 16,
+          radius: ResponsiveUtils.getCardBorderRadius(context),
           padding: EdgeInsets.all(padding),
           child: Column(
             children: [
@@ -915,7 +915,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Text(
                           user.displayName ?? 'User',
                           style: TextStyle(
-                            fontSize: bodyFontSize * 1.2,
+                            fontSize: ResponsiveUtils.getTitleFontSize(context),
                             fontWeight: FontWeight.w600,
                             color: const Color.fromARGB(255, 17, 173, 235),
                           ),
@@ -927,7 +927,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Text(
                           user.email ?? 'user@example.com',
                           style: TextStyle(
-                            fontSize: bodyFontSize * 0.9,
+                            fontSize: ResponsiveUtils.getSmallFontSize(context),
                             color: theme.colorScheme.onSurface
                                 .withValues(alpha: 0.7),
                           ),

@@ -257,11 +257,9 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
                         Text(
                           isEditing ? 'Edit this task' : 'Create a new task',
                           style: TextStyle(
-                            fontSize:
-                                ResponsiveUtils.getTitleFontSize(context) * 0.8,
+                            fontSize: ResponsiveUtils.getBodyFontSize(context),
                             fontWeight: FontWeight.bold,
                             color: isDark ? Colors.white : Colors.grey.shade900,
-                            letterSpacing: 0.3,
                           ),
                         ),
                         SizedBox(
@@ -370,8 +368,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
                         child: Text(
                           isEditing ? 'Update Task' : 'Create Task',
                           style: TextStyle(
-                            fontSize:
-                                ResponsiveUtils.getBodyFontSize(context) * 1.15,
+                            fontSize: ResponsiveUtils.getBodyFontSize(context),
                             fontWeight: FontWeight.bold,
                             color: theme.colorScheme.onPrimary,
                           ),

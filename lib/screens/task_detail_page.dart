@@ -349,7 +349,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                                             subtask.title,
                                             style: TextStyle(
                                               fontWeight: FontWeight.w500,
-                                              fontSize: 15,
+                                              fontSize: 16,
                                               color: subtask.isCompleted
                                                   ? theme.colorScheme.onSurface
                                                       .withValues(alpha: 0.5)
@@ -607,7 +607,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: ResponsiveUtils.getSmallFontSize(context) * 0.9,
+                fontSize: ResponsiveUtils.getChipFontSize(context),
                 fontWeight: FontWeight.w600,
                 color: color,
               ),
@@ -619,7 +619,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
               value,
               style: TextStyle(
                 fontWeight: FontWeight.w500,
-                fontSize: ResponsiveUtils.getBodyFontSize(context) * 0.9,
+                fontSize: ResponsiveUtils.getSmallFontSize(context),
               ),
             ),
           ),

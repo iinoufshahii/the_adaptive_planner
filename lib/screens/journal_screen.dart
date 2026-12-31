@@ -286,7 +286,7 @@ class _JournalScreenState extends State<JournalScreen> {
                   const SizedBox(height: 16),
                   const Text(
                     'No journal entries yet',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -374,7 +374,8 @@ class _JournalScreenState extends State<JournalScreen> {
       background: Container(
         decoration: BoxDecoration(
           color: Colors.blue.shade400,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getCardBorderRadius(context)),
         ),
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -391,7 +392,8 @@ class _JournalScreenState extends State<JournalScreen> {
       secondaryBackground: Container(
         decoration: BoxDecoration(
           color: Colors.red.shade400,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getCardBorderRadius(context)),
         ),
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -513,7 +515,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                 children: [
                   // Date and Mood Header Card
                   LiquidGlass(
-                    radius: 24,
+                    radius: ResponsiveUtils.getCardBorderRadius(context),
                     padding: EdgeInsets.all(
                         ResponsiveUtils.getDefaultPadding(context).toDouble()),
                     child: Column(
@@ -525,7 +527,6 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                           style: TextStyle(
                             fontSize: ResponsiveUtils.getTitleFontSize(context),
                             fontWeight: FontWeight.bold,
-                            letterSpacing: 0.3,
                             color:
                                 Theme.of(context).brightness == Brightness.dark
                                     ? Colors.white
@@ -542,8 +543,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                               DateFormat('h:mm a').format(widget.entry.date),
                               style: TextStyle(
                                 fontSize:
-                                    ResponsiveUtils.getBodyFontSize(context) *
-                                        0.9,
+                                    ResponsiveUtils.getSmallFontSize(context),
                                 color: Theme.of(context)
                                     .colorScheme
                                     .onSurface
@@ -584,10 +584,8 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
-                                    fontSize: ResponsiveUtils.getBodyFontSize(
-                                            context) *
-                                        0.85,
-                                    letterSpacing: 0.2,
+                                    fontSize: ResponsiveUtils.getSmallFontSize(
+                                        context),
                                   ),
                                 ),
                               ),
@@ -603,12 +601,11 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                   Text(
                     'Your Entry',
                     style: TextStyle(
-                      fontSize: ResponsiveUtils.getTitleFontSize(context) * 0.7,
+                      fontSize: ResponsiveUtils.getBodyFontSize(context),
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).brightness == Brightness.dark
                           ? Colors.white
                           : Colors.grey.shade800,
-                      letterSpacing: 0.3,
                     ),
                   ),
                   SizedBox(
@@ -622,14 +619,12 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                     child: Text(
                       widget.entry.text,
                       style: TextStyle(
-                        fontSize:
-                            ResponsiveUtils.getBodyFontSize(context) * 0.95,
+                        fontSize: ResponsiveUtils.getBodyFontSize(context),
                         height: 1.8,
                         color: Theme.of(context).brightness == Brightness.dark
                             ? Colors.white
                             : Colors.grey.shade800,
                         fontWeight: FontWeight.w500,
-                        letterSpacing: 0.2,
                       ),
                     ),
                   ),
@@ -646,14 +641,12 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                         Text(
                           'Suggestion',
                           style: TextStyle(
-                            fontSize:
-                                ResponsiveUtils.getTitleFontSize(context) * 0.7,
+                            fontSize: ResponsiveUtils.getBodyFontSize(context),
                             fontWeight: FontWeight.bold,
                             color:
                                 Theme.of(context).brightness == Brightness.dark
                                     ? Colors.white
                                     : Colors.grey.shade800,
-                            letterSpacing: 0.3,
                           ),
                         ),
                         SizedBox(
@@ -723,7 +716,6 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                                                 Brightness.dark
                                             ? Colors.blue.shade300
                                             : Colors.blue.shade700,
-                                        letterSpacing: 0.2,
                                       ),
                                     ),
                                   ),
@@ -737,15 +729,13 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                                 widget.entry.aiFeedback!,
                                 style: TextStyle(
                                   fontSize:
-                                      ResponsiveUtils.getBodyFontSize(context) *
-                                          0.9,
+                                      ResponsiveUtils.getSmallFontSize(context),
                                   height: 1.7,
                                   color: Theme.of(context).brightness ==
                                           Brightness.dark
                                       ? Colors.white
                                       : Colors.grey.shade800,
                                   fontWeight: FontWeight.w500,
-                                  letterSpacing: 0.1,
                                 ),
                               ),
                             ],
@@ -764,14 +754,12 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                         Text(
                           'Actionable Steps',
                           style: TextStyle(
-                            fontSize:
-                                ResponsiveUtils.getTitleFontSize(context) * 0.7,
+                            fontSize: ResponsiveUtils.getBodyFontSize(context),
                             fontWeight: FontWeight.bold,
                             color:
                                 Theme.of(context).brightness == Brightness.dark
                                     ? Colors.white
                                     : Colors.grey.shade800,
-                            letterSpacing: 0.3,
                           ),
                         ),
                         SizedBox(
@@ -833,9 +821,8 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
                                           fontSize:
-                                              ResponsiveUtils.getBodyFontSize(
-                                                      context) *
-                                                  0.8,
+                                              ResponsiveUtils.getSmallFontSize(
+                                                  context),
                                         ),
                                       ),
                                     ),
@@ -850,15 +837,13 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                                       style: TextStyle(
                                         fontSize:
                                             ResponsiveUtils.getBodyFontSize(
-                                                    context) *
-                                                0.95,
+                                                context),
                                         height: 1.6,
                                         color: Theme.of(context).brightness ==
                                                 Brightness.dark
                                             ? Colors.white
                                             : Colors.grey.shade800,
                                         fontWeight: FontWeight.w500,
-                                        letterSpacing: 0.1,
                                       ),
                                     ),
                                   ),

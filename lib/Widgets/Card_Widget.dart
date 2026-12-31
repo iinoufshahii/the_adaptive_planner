@@ -65,7 +65,7 @@ class HeaderCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return LiquidGlass(
-      radius: 24,
+      radius: ResponsiveUtils.getCardBorderRadius(context),
       padding:
           EdgeInsets.all(ResponsiveUtils.getDefaultPadding(context).toDouble()),
       child: Column(
@@ -77,7 +77,6 @@ class HeaderCard extends StatelessWidget {
             style: TextStyle(
               fontSize: ResponsiveUtils.getTitleFontSize(context),
               fontWeight: FontWeight.bold,
-              letterSpacing: 0.3,
               color: isDark ? Colors.white : Colors.black,
             ),
           ),
@@ -90,7 +89,7 @@ class HeaderCard extends StatelessWidget {
                 Text(
                   DateFormat('h:mm a').format(date),
                   style: TextStyle(
-                    fontSize: ResponsiveUtils.getBodyFontSize(context) * 0.9,
+                    fontSize: ResponsiveUtils.getSmallFontSize(context),
                     color: Theme.of(context)
                         .colorScheme
                         .onSurface
@@ -123,9 +122,7 @@ class HeaderCard extends StatelessWidget {
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
-                        fontSize:
-                            ResponsiveUtils.getBodyFontSize(context) * 0.85,
-                        letterSpacing: 0.2,
+                        fontSize: ResponsiveUtils.getSmallFontSize(context),
                       ),
                     ),
                   ),
@@ -164,10 +161,9 @@ class TextContentCard extends StatelessWidget {
           Text(
             title!,
             style: TextStyle(
-              fontSize: ResponsiveUtils.getTitleFontSize(context) * 0.7,
+              fontSize: ResponsiveUtils.getBodyFontSize(context),
               fontWeight: FontWeight.bold,
               color: isDark ? Colors.white : Colors.grey.shade800,
-              letterSpacing: 0.3,
             ),
           ),
           SizedBox(height: ResponsiveUtils.getColumnSpacing(context) * 0.75),
@@ -179,11 +175,10 @@ class TextContentCard extends StatelessWidget {
           child: Text(
             text,
             style: TextStyle(
-              fontSize: ResponsiveUtils.getBodyFontSize(context) * 0.95,
+              fontSize: ResponsiveUtils.getBodyFontSize(context),
               height: 1.8,
               color: isDark ? Colors.white : Colors.grey.shade800,
               fontWeight: FontWeight.w500,
-              letterSpacing: 0.2,
             ),
           ),
         ),
@@ -221,10 +216,9 @@ class SentimentCard extends StatelessWidget {
           Text(
             title!,
             style: TextStyle(
-              fontSize: ResponsiveUtils.getTitleFontSize(context) * 0.7,
+              fontSize: ResponsiveUtils.getBodyFontSize(context),
               fontWeight: FontWeight.bold,
               color: isDark ? Colors.white : Colors.grey.shade800,
-              letterSpacing: 0.3,
             ),
           ),
           SizedBox(height: ResponsiveUtils.getColumnSpacing(context) * 0.75),
@@ -272,11 +266,10 @@ class SentimentCard extends StatelessWidget {
               Text(
                 text,
                 style: TextStyle(
-                  fontSize: ResponsiveUtils.getBodyFontSize(context) * 0.9,
+                  fontSize: ResponsiveUtils.getSmallFontSize(context),
                   height: 1.7,
                   color: isDark ? Colors.white : Colors.grey.shade800,
                   fontWeight: FontWeight.w500,
-                  letterSpacing: 0.1,
                 ),
               ),
             ],
@@ -336,7 +329,7 @@ class ActionItemCard extends StatelessWidget {
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
-                  fontSize: ResponsiveUtils.getBodyFontSize(context) * 0.8,
+                  fontSize: ResponsiveUtils.getSmallFontSize(context),
                 ),
               ),
             ),
@@ -347,11 +340,10 @@ class ActionItemCard extends StatelessWidget {
             child: Text(
               text,
               style: TextStyle(
-                fontSize: ResponsiveUtils.getBodyFontSize(context) * 0.95,
+                fontSize: ResponsiveUtils.getBodyFontSize(context),
                 height: 1.6,
                 color: isDark ? Colors.white : Colors.grey.shade800,
                 fontWeight: FontWeight.w500,
-                letterSpacing: 0.1,
               ),
             ),
           ),
@@ -441,8 +433,7 @@ class JournalCard extends StatelessWidget {
       onTap: onTap,
       child: LiquidGlass(
         radius: ResponsiveUtils.getCardBorderRadius(context).toDouble(),
-        margin: EdgeInsets.only(
-            bottom: ResponsiveUtils.getColumnSpacing(context) * 0.75),
+        margin: EdgeInsets.only(bottom: ResponsiveUtils.getCardGap(context)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -459,10 +450,8 @@ class JournalCard extends StatelessWidget {
                         Text(
                           DateFormat('EEEE, d MMMM yyyy').format(date),
                           style: TextStyle(
-                            fontSize:
-                                ResponsiveUtils.getBodyFontSize(context) * 0.9,
+                            fontSize: ResponsiveUtils.getSmallFontSize(context),
                             fontWeight: FontWeight.bold,
-                            letterSpacing: 0.3,
                             color: isDark ? Colors.white : Colors.black,
                           ),
                         ),
@@ -472,9 +461,7 @@ class JournalCard extends StatelessWidget {
                         Text(
                           DateFormat('h:mm a').format(date),
                           style: TextStyle(
-                            fontSize:
-                                ResponsiveUtils.getSmallFontSize(context) *
-                                    0.85,
+                            fontSize: ResponsiveUtils.getChipFontSize(context),
                             color: Theme.of(context)
                                 .colorScheme
                                 .onSurface
@@ -533,7 +520,6 @@ class JournalCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: ResponsiveUtils.getSmallFontSize(context),
                         fontWeight: FontWeight.w600,
-                        letterSpacing: 0.2,
                       ),
                     ),
                     tilePadding:
@@ -562,7 +548,6 @@ class JournalCard extends StatelessWidget {
                                   color: Theme.of(context).colorScheme.primary,
                                   fontSize:
                                       ResponsiveUtils.getSmallFontSize(context),
-                                  letterSpacing: 0.2,
                                 ),
                               ),
                               SizedBox(
@@ -600,7 +585,6 @@ class JournalCard extends StatelessWidget {
                                   color: Theme.of(context).colorScheme.primary,
                                   fontSize:
                                       ResponsiveUtils.getSmallFontSize(context),
-                                  letterSpacing: 0.2,
                                 ),
                               ),
                               SizedBox(
@@ -646,7 +630,7 @@ class JournalCard extends StatelessWidget {
                                             style: const TextStyle(
                                               color: Colors.white,
                                               fontWeight: FontWeight.bold,
-                                              fontSize: 11,
+                                              fontSize: 12,
                                             ),
                                           ),
                                         ),
@@ -788,7 +772,7 @@ class _TaskCardState extends State<TaskCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final defaultPadding = ResponsiveUtils.getDefaultPadding(context);
+    final cardPadding = ResponsiveUtils.getCardPadding(context);
     final smallFontSize = ResponsiveUtils.getSmallFontSize(context);
     final priorityEmotion = _priorityToEmotion(widget.priority);
     final energyEmotion = _energyToEmotion(widget.energy);
@@ -800,15 +784,11 @@ class _TaskCardState extends State<TaskCard> {
       onTap: widget.onTap,
       child: LiquidGlass(
         radius: ResponsiveUtils.getCardBorderRadius(context).toDouble(),
-        margin: EdgeInsets.only(
-            bottom: ResponsiveUtils.getColumnSpacing(context) * 0.5),
         faded: widget.isCompleted,
         child: Padding(
           padding: widget.padding ??
-              EdgeInsets.symmetric(
-                horizontal: defaultPadding,
-                vertical: ResponsiveUtils.getCardPadding(context) * 0.5,
-              ),
+              // Less at the top, where the checkbox has its own space
+              EdgeInsets.fromLTRB(cardPadding, 4, cardPadding, cardPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -817,8 +797,10 @@ class _TaskCardState extends State<TaskCard> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.only(right: 4),
                     child: Checkbox(
+                      // In line with the date and labels below it
+                      visualDensity: const VisualDensity(horizontal: -4),
                       value: widget.isCompleted,
                       onChanged: widget.onCheckChange,
                       shape: RoundedRectangleBorder(
@@ -854,13 +836,13 @@ class _TaskCardState extends State<TaskCard> {
                       isOverdue
                           ? Icons.warning_amber_rounded
                           : Icons.calendar_today_outlined,
-                      size: smallFontSize * 1.2,
+                      size: 16,
                       color: isOverdue
                           ? overdueColor
                           : isDark
                               ? Colors.white.withValues(alpha: 0.6)
                               : Colors.grey.shade600),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       [
@@ -869,7 +851,7 @@ class _TaskCardState extends State<TaskCard> {
                         if (widget.repeatLabel != null) widget.repeatLabel!,
                       ].join(' • '),
                       style: TextStyle(
-                          fontSize: smallFontSize * 0.85,
+                          fontSize: ResponsiveUtils.getChipFontSize(context),
                           fontWeight: isOverdue ? FontWeight.w700 : null,
                           color: isOverdue
                               ? overdueColor
@@ -1006,7 +988,7 @@ class _TaskCardState extends State<TaskCard> {
                     children: [
                       Icon(
                         _expandSubtasks ? Icons.expand_less : Icons.expand_more,
-                        size: smallFontSize * 1.2,
+                        size: 16,
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                       SizedBox(
@@ -1019,7 +1001,7 @@ class _TaskCardState extends State<TaskCard> {
                               ? '✓ All Done'
                               : 'Subtasks (${widget.subtasks!.where((s) => s['isCompleted'] as bool? ?? false).length}/${widget.subtasks!.length} done)',
                           style: TextStyle(
-                            fontSize: smallFontSize * 0.9,
+                            fontSize: ResponsiveUtils.getChipFontSize(context),
                             fontWeight: FontWeight.w600,
                             color: widget.subtasks!.every(
                                     (s) => (s['isCompleted'] as bool? ?? false))

@@ -165,7 +165,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
                                   msg,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                      fontSize: 18,
+                                      fontSize: 16,
                                       color: Theme.of(context)
                                           .colorScheme
                                           .onSurface
@@ -395,17 +395,15 @@ class _TaskListScreenState extends State<TaskListScreen> {
   }
 
   Widget _dismissible(Task task) => Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: 0,
-          vertical: ResponsiveUtils.getColumnSpacing(context) * 0.5,
-        ),
+        padding: EdgeInsets.only(bottom: ResponsiveUtils.getCardGap(context)),
         child: Dismissible(
           key: ValueKey<String>(task.id ?? ''),
           direction: DismissDirection.horizontal,
           background: Container(
             decoration: BoxDecoration(
               color: task.isCompleted ? softBlue : mintGreen,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(
+                  ResponsiveUtils.getCardBorderRadius(context)),
             ),
             alignment: Alignment.centerLeft,
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -418,7 +416,8 @@ class _TaskListScreenState extends State<TaskListScreen> {
           secondaryBackground: Container(
             decoration: BoxDecoration(
               color: Colors.red.shade400,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(
+                  ResponsiveUtils.getCardBorderRadius(context)),
             ),
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.symmetric(horizontal: 20),

@@ -74,11 +74,11 @@ class ResponsiveUtils {
   }
 
   /// Get responsive padding for card contents.
-  /// Mobile: 16px, Tablet: 20px, Web: 24px
+  /// Mobile: 16px, Tablet: 20px, Web: 20px
   static double getCardPadding(BuildContext context) {
     if (isMobile(context)) return 16.0;
     if (isTablet(context)) return 20.0;
-    return 24.0;
+    return 20.0;
   }
 
   /// Get responsive vertical spacing between major sections.
@@ -99,11 +99,11 @@ class ResponsiveUtils {
 
   // ==================== BUTTON DIMENSIONS ====================
   /// Get responsive button height for consistent touch targets.
-  /// Mobile: 50px, Tablet: 55px, Web: 60px
+  /// Mobile: 50px, Tablet: 52px, Web: 52px
   static double getButtonHeight(BuildContext context) {
     if (isMobile(context)) return 50.0;
-    if (isTablet(context)) return 55.0;
-    return 60.0;
+    if (isTablet(context)) return 52.0;
+    return 52.0;
   }
 
   /// Get responsive button maximum width to prevent excessive stretching.
@@ -124,76 +124,71 @@ class ResponsiveUtils {
 
   // ==================== TYPOGRAPHY ====================
   /// Get responsive greeting/headline font size.
-  /// Mobile: 24px, Tablet: 28px, Web: 32px
+  /// Mobile: 28px, Tablet: 30px, Web: 32px
   static double getGreetingFontSize(BuildContext context) {
-    if (isMobile(context)) return 24.0;
-    if (isTablet(context)) return 28.0;
+    if (isMobile(context)) return 28.0;
+    if (isTablet(context)) return 30.0;
     return 32.0;
   }
 
+  /// Get font size for a number that is the point of its card.
+  static double getStatFontSize(BuildContext context) => 24.0;
+
+  /// Gap between cards that belong together.
+  static double getCardGap(BuildContext context) =>
+      isMobile(context) ? 12.0 : 16.0;
+
   /// Get responsive title font size for section headers.
-  /// Mobile: 20px, Tablet: 22px, Web: 24px
+  /// Mobile: 20px, Tablet: 22px, Web: 22px
   static double getTitleFontSize(BuildContext context) {
     if (isMobile(context)) return 20.0;
     if (isTablet(context)) return 22.0;
-    return 24.0;
+    return 22.0;
   }
 
   /// Get responsive body text font size.
-  /// Mobile: 16px, Tablet: 18px, Web: 20px
+  /// Same on every device: 16px
   static double getBodyFontSize(BuildContext context) {
-    if (isMobile(context)) return 16.0;
-    if (isTablet(context)) return 18.0;
-    return 20.0;
+    return 16.0;
   }
 
   /// Get responsive small/caption font size.
-  /// Mobile: 13px, Tablet: 14px, Web: 15px
+  /// Same on every device: 14px
   static double getSmallFontSize(BuildContext context) {
-    if (isMobile(context)) return 13.0;
-    if (isTablet(context)) return 14.0;
-    return 15.0;
+    return 14.0;
   }
 
   /// Get responsive subtitle font size.
-  /// Mobile: 14px, Tablet: 16px, Web: 18px
+  /// Same on every device: 14px
   static double getSubtitleFontSize(BuildContext context) {
-    if (isMobile(context)) return 14.0;
-    if (isTablet(context)) return 16.0;
-    return 18.0;
+    return 14.0;
   }
 
   /// Get responsive button text font size.
-  /// Mobile: 16px, Tablet: 18px, Web: 20px
+  /// Same on every device: 16px
   static double getButtonFontSize(BuildContext context) {
-    if (isMobile(context)) return 16.0;
-    if (isTablet(context)) return 18.0;
-    return 20.0;
+    return 16.0;
   }
 
   /// Get responsive tab label font size.
-  /// Mobile: 15px, Tablet: 16px, Web: 18px
+  /// Same on every device: 14px
   static double getTabFontSize(BuildContext context) {
-    if (isMobile(context)) return 15.0;
-    if (isTablet(context)) return 16.0;
-    return 18.0;
+    return 14.0;
   }
 
   /// Get responsive chip/tag font size.
-  /// Mobile: 10px, Tablet: 11px, Web: 12px
+  /// Same on every device: 12px
   static double getChipFontSize(BuildContext context) {
-    if (isMobile(context)) return 10.0;
-    if (isTablet(context)) return 11.0;
     return 12.0;
   }
 
   // ==================== ICON SIZES ====================
   /// Get responsive standard icon size for UI elements.
-  /// Mobile: 30px, Tablet: 35px, Web: 40px
+  /// Mobile: 28px, Tablet: 28px, Web: 32px
   static double getIconSize(BuildContext context) {
-    if (isMobile(context)) return 30.0;
-    if (isTablet(context)) return 35.0;
-    return 40.0;
+    if (isMobile(context)) return 28.0;
+    if (isTablet(context)) return 28.0;
+    return 32.0;
   }
 
   /// Get responsive large icon size for prominent visual elements.
@@ -278,10 +273,8 @@ class ResponsiveUtils {
 
   // ==================== BORDERS & STYLING ====================
   /// Get responsive card border radius for consistent rounding.
-  /// Mobile: 16px, Tablet: 18px, Web: 20px
+  /// Same on every device: 20px
   static double getCardBorderRadius(BuildContext context) {
-    if (isMobile(context)) return 16.0;
-    if (isTablet(context)) return 18.0;
     return 20.0;
   }
 
@@ -300,7 +293,6 @@ class ResponsiveUtils {
       fontSize: getButtonFontSize(context),
       fontWeight: FontWeight.bold,
       color: Colors.white,
-      letterSpacing: 0.3,
     );
   }
 
@@ -309,7 +301,6 @@ class ResponsiveUtils {
     return TextStyle(
       fontSize: getTabFontSize(context),
       fontWeight: FontWeight.bold,
-      letterSpacing: 0.3,
     );
   }
 }

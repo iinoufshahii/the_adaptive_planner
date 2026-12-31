@@ -352,6 +352,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                           fontSize:
                               ResponsiveUtils.getGreetingFontSize(context),
                           fontWeight: FontWeight.bold,
+                          letterSpacing: -0.3,
                           color: onSurface,
                         )),
                     const SizedBox(height: 4),
@@ -367,8 +368,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
 
                 // Mood summary card with emoji and mood status
                 _buildMoodSummaryCard(context),
-                SizedBox(
-                    height: ResponsiveUtils.getDefaultPadding(context) + 8),
+                SizedBox(height: ResponsiveUtils.getCardGap(context)),
 
                 // Task overview cards grid (StreamBuilder for real-time data)
                 StreamBuilder<List<Task>>(
@@ -428,22 +428,23 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                         .length;
 
                     // Responsive grid: 2 cols mobile, 3+ cols tablet/web
-                    return GridView.count(
+                    return GridView(
+                      clipBehavior: Clip.none, // Keep the cards' shadows
                       physics:
                           const NeverScrollableScrollPhysics(), // Prevent nested scroll
                       shrinkWrap: true, // Size to children, not full viewport
                       padding: EdgeInsets.zero,
-                      crossAxisCount:
-                          ResponsiveUtils.getGridCrossAxisCount(context),
-                      crossAxisSpacing:
-                          ResponsiveUtils.getDefaultPadding(context),
-                      mainAxisSpacing:
-                          ResponsiveUtils.getDefaultPadding(context),
-                      childAspectRatio: ResponsiveUtils.isMobile(context)
-                          ? 1.0
-                          : ResponsiveUtils.isTablet(context)
-                              ? 1.1
-                              : 1.2,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount:
+                            ResponsiveUtils.getGridCrossAxisCount(context),
+                        crossAxisSpacing: ResponsiveUtils.getCardGap(context),
+                        mainAxisSpacing: ResponsiveUtils.getCardGap(context),
+                        // As tall as the content needs, more for larger text
+                        mainAxisExtent:
+                            2 * ResponsiveUtils.getCardPadding(context) +
+                                20 +
+                                MediaQuery.textScalerOf(context).scale(96),
+                      ),
                       children: [
                         // Card 1: Tasks due today (clickable -> TaskListScreen)
                         _buildOverviewCard(
@@ -499,7 +500,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                     );
                   },
                 ),
-                SizedBox(height: ResponsiveUtils.getDefaultPadding(context)),
+                SizedBox(height: ResponsiveUtils.getSectionSpacing(context)),
 
                 // Smart task suggestions section (AI-powered by mood/energy)
                 _buildSmartTaskSuggestions(context, user),
@@ -638,11 +639,9 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     final iconSize = ResponsiveUtils.isMobile(context) ? 14.0 : 16.0;
 
     return Container(
-      margin: EdgeInsets.only(
-          bottom: ResponsiveUtils.getDefaultPadding(context) * 0.6),
+      margin: EdgeInsets.only(bottom: ResponsiveUtils.getCardGap(context)),
       child: LiquidGlass(
-        radius: ResponsiveUtils.getCardPadding(context) * 0.75,
-        margin: const EdgeInsets.all(4),
+        radius: ResponsiveUtils.getCardBorderRadius(context),
         child: ListTile(
           contentPadding: EdgeInsets.symmetric(
             horizontal: ResponsiveUtils.getCardPadding(context),
@@ -780,11 +779,11 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
         // InkWell: Makes card tappable for mood selection dialog
         // TapCallback: Open mood selection dialog on tap
         return InkWell(
-          borderRadius:
-              BorderRadius.circular(ResponsiveUtils.getCardPadding(context)),
+          borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getCardBorderRadius(context)),
           onTap: _showMoodSelectionDialog,
           child: LiquidGlass(
-            radius: ResponsiveUtils.getCardPadding(context),
+            radius: ResponsiveUtils.getCardBorderRadius(context),
             padding: EdgeInsets.all(ResponsiveUtils.getCardPadding(context)),
             tint: const Color(0xFF38B6E8),
             child: Row(
@@ -866,11 +865,11 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     // TapCallback: Navigate to filtered task list or execute onTap callback
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius:
+          BorderRadius.circular(ResponsiveUtils.getCardBorderRadius(context)),
       // Card: Material elevated container with shadow
       child: LiquidGlass(
-        radius: ResponsiveUtils.getCardPadding(context),
-        margin: const EdgeInsets.all(4),
+        radius: ResponsiveUtils.getCardBorderRadius(context),
         child: Padding(
           padding: EdgeInsets.all(ResponsiveUtils.getCardPadding(context)),
           // Column: Vertical layout with icon/value row at top, title at bottom
@@ -901,8 +900,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                             color: color,
                             fontWeight: FontWeight.bold,
                             fontSize:
-                                ResponsiveUtils.getTitleFontSize(context) *
-                                    1.2)),
+                                ResponsiveUtils.getStatFontSize(context))),
                   ),
                 ],
               ),
@@ -1001,11 +999,11 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                       MaterialPageRoute(
                           builder: (_) => PomodoroScreen(
                               focusService: widget.focusService))),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(
+                      ResponsiveUtils.getCardBorderRadius(context)),
                   // Card: Material elevated container
                   child: LiquidGlass(
-                    radius: ResponsiveUtils.getCardPadding(context),
-                    margin: const EdgeInsets.all(4),
+                    radius: ResponsiveUtils.getCardBorderRadius(context),
                     child: Padding(
                       padding: EdgeInsets.all(
                           ResponsiveUtils.getCardPadding(context)),
@@ -1083,10 +1081,11 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                               padding: const EdgeInsets.only(top: 2),
                               child: Text(syncLine,
                                   style: TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 12,
                                       color:
                                           onSurface.withValues(alpha: 0.45))),
                             ),
+                          const SizedBox(height: 6),
                           // LinearProgressIndicator: Visual progress bar for study goal
                           // Clamp value between 0-1 to prevent overflow past 100%
                           LinearProgressIndicator(

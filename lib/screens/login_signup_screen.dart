@@ -216,7 +216,7 @@ class _LoginSignupScreenState extends State<LoginSignupScreen>
                       padding: const EdgeInsets.only(
                           top: 80), // Adjust this to control overlap amount
                       child: LiquidGlass(
-                        radius: 24,
+                        radius: ResponsiveUtils.getCardBorderRadius(context),
                         brightness: Brightness.light,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -269,7 +269,6 @@ class _LoginSignupScreenState extends State<LoginSignupScreen>
                                   fontSize:
                                       ResponsiveUtils.getTabFontSize(context),
                                   fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.3,
                                 ),
                                 tabs: const [
                                   Tab(text: 'Login'),
@@ -421,7 +420,6 @@ class _LoginSignupScreenState extends State<LoginSignupScreen>
                             fontSize: buttonFontSize,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
-                            letterSpacing: 0.3,
                           ),
                         ),
                       ),
@@ -445,9 +443,8 @@ class _LoginSignupScreenState extends State<LoginSignupScreen>
                   'Forgot Password?',
                   style: TextStyle(
                     color: Color(0xFF1F5F7A),
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: 0.3,
                   ),
                 ),
               ),
@@ -573,7 +570,6 @@ class _LoginSignupScreenState extends State<LoginSignupScreen>
                             fontSize: buttonFontSize,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
-                            letterSpacing: 0.3,
                           ),
                         ),
                       ),
@@ -656,7 +652,7 @@ class _LoginSignupScreenState extends State<LoginSignupScreen>
               const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           labelStyle: TextStyle(
             color: Colors.grey.shade600,
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w500,
             backgroundColor: Colors.white.withValues(alpha: 0.9),
           ),

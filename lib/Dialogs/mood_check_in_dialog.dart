@@ -429,11 +429,7 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                                             : theme.colorScheme.onSurface
                                                 .withValues(alpha: 0.5)),
                                     fontWeight: FontWeight.w600,
-                                    fontSize: isMobile
-                                        ? 12
-                                        : isTablet
-                                            ? 13
-                                            : 14,
+                                    fontSize: 12,
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
@@ -561,11 +557,7 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                                                 : theme.colorScheme.onSurface
                                                     .withValues(alpha: 0.5)),
                                         fontWeight: FontWeight.w600,
-                                        fontSize: isMobile
-                                            ? 12
-                                            : isTablet
-                                                ? 13
-                                                : 14,
+                                        fontSize: 12,
                                       ),
                                       textAlign: TextAlign.center,
                                     ),
@@ -633,8 +625,7 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                         color: theme.colorScheme.onSurfaceVariant
                             .withValues(alpha: 0.8),
                         fontWeight: FontWeight.w500,
-                        fontSize: buttonFontSize -
-                            2, // Slightly smaller than action button
+                        fontSize: ResponsiveUtils.getSmallFontSize(context),
                       ),
                     ),
                   ),

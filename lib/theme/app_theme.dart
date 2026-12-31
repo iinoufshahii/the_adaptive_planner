@@ -152,6 +152,8 @@ final ThemeData appTheme = ThemeData(
       side: BorderSide(color: Colors.white.withValues(alpha: 0.9), width: 1.4),
     ),
   ),
+  dividerTheme: DividerThemeData(
+      color: mutedNeutralDark.withValues(alpha: 0.12), thickness: 1),
   // Card styling: rounded corners and elevation
   cardTheme: CardThemeData(
     elevation: 2,
@@ -236,6 +238,8 @@ final ThemeData darkTheme = ThemeData(
       side: BorderSide(color: Colors.white.withValues(alpha: 0.22), width: 1.4),
     ),
   ),
+  dividerTheme: DividerThemeData(
+      color: Colors.white.withValues(alpha: 0.14), thickness: 1),
   // Card styling: dark background with elevation
   cardTheme: CardThemeData(
     elevation: 4,

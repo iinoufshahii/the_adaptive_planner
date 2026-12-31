@@ -402,7 +402,6 @@ class _PomodoroScreenState extends State<PomodoroScreen>
             syncText,
             style: theme.textTheme.bodySmall?.copyWith(
               color: color.withValues(alpha: 0.7),
-              letterSpacing: 0.3,
               fontWeight: FontWeight.w500,
             ),
             textAlign: TextAlign.center,

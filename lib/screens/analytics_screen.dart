@@ -242,7 +242,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         fontSize: ResponsiveUtils.getTitleFontSize(context),
         fontWeight: FontWeight.bold,
         color: theme.colorScheme.onSurface,
-        letterSpacing: 0.3,
       ),
     );
   }
@@ -323,8 +322,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           height: chartHeight,
           width: double.infinity,
           child: LiquidGlass(
-            radius: ResponsiveUtils.getCardPadding(context),
-            margin: const EdgeInsets.all(4),
+            radius: ResponsiveUtils.getCardBorderRadius(context),
             child: Padding(
               padding: EdgeInsets.all(cardPadding),
               child: LineChart(
@@ -396,11 +394,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final theme = Theme.of(context);
     final cardPadding = ResponsiveUtils.getCardPadding(context);
     final iconSize = ResponsiveUtils.getIconSize(context);
-    final isWeb = ResponsiveUtils.isWeb(context);
 
     return LiquidGlass(
-      radius: ResponsiveUtils.getCardPadding(context),
-      margin: const EdgeInsets.all(4),
+      radius: ResponsiveUtils.getCardBorderRadius(context),
       child: Padding(
         padding: EdgeInsets.all(cardPadding),
         child: Row(
@@ -426,7 +422,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   Text(
                     '$sentimentStreak ${sentimentStreak == 1 ? 'day' : 'days'}',
                     style: theme.textTheme.headlineSmall?.copyWith(
-                      fontSize: isWeb ? 28 : 24,
+                      fontSize: ResponsiveUtils.getStatFontSize(context),
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -444,8 +440,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       BuildContext context, ProductivityResult productivityResult) {
     final theme = Theme.of(context);
     final cardPadding = ResponsiveUtils.getCardPadding(context);
-    final isMobile = ResponsiveUtils.isMobile(context);
-    final isWeb = ResponsiveUtils.isWeb(context);
     final spacing = cardPadding * 0.75;
     final iconSize = ResponsiveUtils.getIconSize(context) * 0.6;
 
@@ -454,15 +448,13 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         required WorkPeak? peak,
         required IconData icon}) {
       final detailStyle = theme.textTheme.bodySmall?.copyWith(
-        fontSize: ResponsiveUtils.getSmallFontSize(context) * 0.9,
+        fontSize: ResponsiveUtils.getChipFontSize(context),
       );
       return LiquidGlass(
-        radius: ResponsiveUtils.getCardPadding(context),
-        margin: const EdgeInsets.all(4),
+        radius: ResponsiveUtils.getCardBorderRadius(context),
         child: Padding(
-          padding: EdgeInsets.all(cardPadding * 0.8),
+          padding: EdgeInsets.all(cardPadding),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Icon(
@@ -484,11 +476,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 peak?.label ?? 'Not enough data',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineSmall?.copyWith(
-                  fontSize: isWeb
-                      ? 24
-                      : isMobile
-                          ? 18
-                          : 20,
+                  fontSize: ResponsiveUtils.getTitleFontSize(context),
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.primary,
                 ),
@@ -534,7 +522,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ],
           ),
         ),
-        SizedBox(height: spacing * 0.5),
+        SizedBox(height: spacing),
         Text(
           hasResult
               ? 'When you finished the most tasks and focus time in the last '
@@ -542,7 +530,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               : 'Finish at least ${ProductivityAnalysisService.minimumRecords} '
                   'tasks or focus sessions to see when you work best.',
           style: theme.textTheme.bodySmall?.copyWith(
-            fontSize: ResponsiveUtils.getSmallFontSize(context) * 0.9,
+            fontSize: ResponsiveUtils.getChipFontSize(context),
           ),
         ),
       ],
@@ -558,8 +546,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final cardPadding = ResponsiveUtils.getCardPadding(context);
 
     return LiquidGlass(
-      radius: cardPadding,
-      margin: const EdgeInsets.all(4),
+      radius: ResponsiveUtils.getCardBorderRadius(context),
       child: Padding(
         padding: EdgeInsets.all(cardPadding),
         child: Column(
@@ -569,7 +556,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               'Mood Trends & Journal Sentiment',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
-                fontSize: ResponsiveUtils.getTitleFontSize(context) * 0.85,
+                fontSize: ResponsiveUtils.getBodyFontSize(context),
               ),
             ),
             SizedBox(height: cardPadding),
@@ -898,8 +885,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             theme.colorScheme.secondary.withValues(alpha: 0.3);
 
         return LiquidGlass(
-          radius: 20,
-          margin: const EdgeInsets.all(4),
+          radius: ResponsiveUtils.getCardBorderRadius(context),
           padding: EdgeInsets.all(ResponsiveUtils.getCardPadding(context)),
           child: LayoutBuilder(
             builder: (context, constraints) {

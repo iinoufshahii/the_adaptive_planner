@@ -207,7 +207,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                       'Balance your tasks.\n Balance your mind.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 22,
+                        fontSize: 20,
                         fontWeight: FontWeight.bold,
                         color:
                             Color.fromARGB(255, 72, 136, 160), // Soft Sky Blue
@@ -278,7 +278,6 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                                 context),
                                         fontWeight: FontWeight.bold,
                                         color: const Color(0xFF66B2D6),
-                                        letterSpacing: 0.3,
                                       ),
                                     ),
                                   ),
@@ -347,7 +346,6 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                                 context),
                                         fontWeight: FontWeight.bold,
                                         color: Colors.white,
-                                        letterSpacing: 0.3,
                                       ),
                                     ),
                                   ),

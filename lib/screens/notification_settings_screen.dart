@@ -255,7 +255,8 @@ class _NotificationSettingsScreenState
                           child: Text(
                             'Enable notifications in Settings to use these features',
                             style: TextStyle(
-                              fontSize: bodyFontSize * 0.9,
+                              fontSize:
+                                  ResponsiveUtils.getSmallFontSize(context),
                               color: theme.colorScheme.onSurface
                                   .withValues(alpha: 0.7),
                             ),
@@ -275,7 +276,7 @@ class _NotificationSettingsScreenState
   Widget _buildMasterToggleCard(
       ThemeData theme, double bodyFontSize, double padding) {
     return LiquidGlass(
-      radius: 16,
+      radius: ResponsiveUtils.getCardBorderRadius(context),
       padding: EdgeInsets.all(padding),
       child: Row(
         children: [
@@ -309,7 +310,7 @@ class _NotificationSettingsScreenState
                       ? 'Notifications enabled'
                       : 'Notifications disabled',
                   style: TextStyle(
-                    fontSize: bodyFontSize * 0.85,
+                    fontSize: ResponsiveUtils.getSmallFontSize(context),
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
                 ),
@@ -346,7 +347,7 @@ class _NotificationSettingsScreenState
     required double padding,
   }) {
     return LiquidGlass(
-      radius: 16,
+      radius: ResponsiveUtils.getCardBorderRadius(context),
       padding: EdgeInsets.all(padding),
       child: Column(
         children: [
@@ -382,7 +383,7 @@ class _NotificationSettingsScreenState
                     Text(
                       subtitle,
                       style: TextStyle(
-                        fontSize: bodyFontSize * 0.85,
+                        fontSize: ResponsiveUtils.getSmallFontSize(context),
                         color:
                             theme.colorScheme.onSurface.withValues(alpha: 0.7),
                       ),
@@ -419,7 +420,7 @@ class _NotificationSettingsScreenState
                     Text(
                       'Set time',
                       style: TextStyle(
-                        fontSize: bodyFontSize * 0.9,
+                        fontSize: ResponsiveUtils.getSmallFontSize(context),
                         color:
                             theme.colorScheme.onSurface.withValues(alpha: 0.7),
                       ),
@@ -459,7 +460,7 @@ class _NotificationSettingsScreenState
     required double padding,
   }) {
     return LiquidGlass(
-      radius: 16,
+      radius: ResponsiveUtils.getCardBorderRadius(context),
       padding: EdgeInsets.all(padding),
       child: Column(
         children: [
@@ -495,7 +496,7 @@ class _NotificationSettingsScreenState
                     Text(
                       'Tasks due in the next days',
                       style: TextStyle(
-                        fontSize: bodyFontSize * 0.85,
+                        fontSize: ResponsiveUtils.getSmallFontSize(context),
                         color:
                             theme.colorScheme.onSurface.withValues(alpha: 0.7),
                       ),
@@ -537,7 +538,8 @@ class _NotificationSettingsScreenState
                             child: Text(
                               'Tasks due in $days day${days > 1 ? 's' : ''}',
                               style: TextStyle(
-                                fontSize: bodyFontSize * 0.9,
+                                fontSize:
+                                    ResponsiveUtils.getSmallFontSize(context),
                               ),
                             ),
                           ))

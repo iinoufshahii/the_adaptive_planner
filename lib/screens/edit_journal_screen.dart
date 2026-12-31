@@ -24,7 +24,7 @@ Widget _buildDateTimeCard(BuildContext context, DateTime date,
   final theme = Theme.of(context);
 
   return LiquidGlass(
-    radius: 24,
+    radius: ResponsiveUtils.getCardBorderRadius(context),
     padding: const EdgeInsets.all(28),
     child: SizedBox(
         width: double.infinity,
@@ -34,9 +34,8 @@ Widget _buildDateTimeCard(BuildContext context, DateTime date,
             Text(
               DateFormat('d MMMM yyyy').format(date),
               style: TextStyle(
-                fontSize: 32,
+                fontSize: ResponsiveUtils.getGreetingFontSize(context),
                 fontWeight: FontWeight.bold,
-                letterSpacing: 0.5,
                 color: theme.colorScheme.onSurface,
               ),
             ),
@@ -47,10 +46,9 @@ Widget _buildDateTimeCard(BuildContext context, DateTime date,
                 Text(
                   DateFormat('EEEE').format(date),
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 16,
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                     fontWeight: FontWeight.w600,
-                    letterSpacing: 0.2,
                   ),
                 ),
                 Container(
@@ -75,7 +73,6 @@ Widget _buildDateTimeCard(BuildContext context, DateTime date,
                       fontSize: 14,
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
-                      letterSpacing: 0.2,
                     ),
                   ),
                 ),
@@ -92,7 +89,7 @@ Widget _buildTextInputField(
   final theme = Theme.of(context);
 
   return LiquidGlass(
-    radius: 20,
+    radius: ResponsiveUtils.getCardBorderRadius(context),
     child: Container(
         constraints: const BoxConstraints(minHeight: 300),
         child: TextField(
@@ -117,7 +114,6 @@ Widget _buildTextInputField(
             height: 1.7,
             color: theme.colorScheme.onSurface.withValues(alpha: 0.9),
             fontWeight: FontWeight.w500,
-            letterSpacing: 0.2,
           ),
         )),
   );
@@ -169,7 +165,6 @@ Widget _buildActionButton(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
-                      letterSpacing: 0.3,
                     ),
                   ),
                 ),

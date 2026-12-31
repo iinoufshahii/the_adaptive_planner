@@ -126,7 +126,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 80),
                       child: LiquidGlass(
-                        radius: 24,
+                        radius: ResponsiveUtils.getCardBorderRadius(context),
                         brightness: Brightness.light,
                         child: Padding(
                           padding: EdgeInsets.all(
@@ -168,7 +168,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                                 context),
                                         fontWeight: FontWeight.bold,
                                         color: mutedNeutralDark,
-                                        letterSpacing: 0.3,
                                       ),
                                       textAlign: TextAlign.center,
                                     ),
@@ -193,7 +192,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                 style: theme.textTheme.headlineSmall?.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: mutedNeutralDark,
-                                  letterSpacing: 0.2,
                                 ),
                               ),
                               const SizedBox(height: 16),
@@ -248,7 +246,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                               horizontal: 16, vertical: 14),
                                       labelStyle: TextStyle(
                                         color: Colors.grey.shade600,
-                                        fontSize: 13,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w500,
                                         backgroundColor:
                                             Colors.white.withValues(alpha: 0.9),
