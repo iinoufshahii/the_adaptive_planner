@@ -263,19 +263,6 @@ class NotificationService extends ChangeNotifier {
   /// Schedule daily journal reminder
   Future<void> _scheduleDailyJournalReminder() async {
     try {
-      final now = DateTime.now();
-      var scheduledDateTime = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        _preferences.journalHour,
-        _preferences.journalMinute,
-      );
-
-      if (scheduledDateTime.isBefore(now)) {
-        scheduledDateTime = scheduledDateTime.add(const Duration(days: 1));
-      }
-
       await _awesomeNotifications.createNotification(
         content: NotificationContent(
           id: 1,
@@ -287,9 +274,7 @@ class NotificationService extends ChangeNotifier {
           wakeUpScreen: true,
         ),
         schedule: NotificationCalendar(
-          year: scheduledDateTime.year,
-          month: scheduledDateTime.month,
-          day: scheduledDateTime.day,
+          // No date, so it comes back every day
           hour: _preferences.journalHour,
           minute: _preferences.journalMinute,
           second: 0,
@@ -305,19 +290,6 @@ class NotificationService extends ChangeNotifier {
   /// Schedule mood check reminder
   Future<void> _scheduleMoodCheckReminder() async {
     try {
-      final now = DateTime.now();
-      var scheduledDateTime = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        _preferences.moodCheckHour,
-        _preferences.moodCheckMinute,
-      );
-
-      if (scheduledDateTime.isBefore(now)) {
-        scheduledDateTime = scheduledDateTime.add(const Duration(days: 1));
-      }
-
       await _awesomeNotifications.createNotification(
         content: NotificationContent(
           id: 2,
@@ -329,9 +301,7 @@ class NotificationService extends ChangeNotifier {
           wakeUpScreen: false,
         ),
         schedule: NotificationCalendar(
-          year: scheduledDateTime.year,
-          month: scheduledDateTime.month,
-          day: scheduledDateTime.day,
+          // No date, so it comes back every day
           hour: _preferences.moodCheckHour,
           minute: _preferences.moodCheckMinute,
           second: 0,
@@ -347,19 +317,6 @@ class NotificationService extends ChangeNotifier {
   /// Schedule tasks due today reminder
   Future<void> _scheduleTasksDueTodayReminder() async {
     try {
-      final now = DateTime.now();
-      var scheduledDateTime = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        _preferences.tasksDueTodayHour,
-        _preferences.tasksDueTodayMinute,
-      );
-
-      if (scheduledDateTime.isBefore(now)) {
-        scheduledDateTime = scheduledDateTime.add(const Duration(days: 1));
-      }
-
       await _awesomeNotifications.createNotification(
         content: NotificationContent(
           id: 3,
@@ -371,9 +328,7 @@ class NotificationService extends ChangeNotifier {
           wakeUpScreen: false,
         ),
         schedule: NotificationCalendar(
-          year: scheduledDateTime.year,
-          month: scheduledDateTime.month,
-          day: scheduledDateTime.day,
+          // No date, so it comes back every day
           hour: _preferences.tasksDueTodayHour,
           minute: _preferences.tasksDueTodayMinute,
           second: 0,
@@ -389,19 +344,6 @@ class NotificationService extends ChangeNotifier {
   /// Schedule tasks due in N days reminder
   Future<void> _scheduleTasksDueInReminder() async {
     try {
-      final now = DateTime.now();
-      var scheduledDateTime = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        10,
-        0,
-      );
-
-      if (scheduledDateTime.isBefore(now)) {
-        scheduledDateTime = scheduledDateTime.add(const Duration(days: 1));
-      }
-
       await _awesomeNotifications.createNotification(
         content: NotificationContent(
           id: 4,
@@ -414,9 +356,7 @@ class NotificationService extends ChangeNotifier {
           wakeUpScreen: false,
         ),
         schedule: NotificationCalendar(
-          year: scheduledDateTime.year,
-          month: scheduledDateTime.month,
-          day: scheduledDateTime.day,
+          // No date, so it comes back every day
           hour: 10,
           minute: 0,
           second: 0,
