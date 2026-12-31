@@ -191,6 +191,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final user = FirebaseAuth.instance.currentUser;
 
     try {
+      // Firebase refuses to delete an account after an old sign-in. Check first,
+      // or the data would be wiped while the account stays.
+      final lastSignIn = user?.metadata.lastSignInTime;
+      if (lastSignIn == null ||
+          DateTime.now().difference(lastSignIn) > const Duration(minutes: 4)) {
+        throw FirebaseAuthException(code: 'requires-recent-login');
+      }
+
       // Step 1: Delete all user data from Firestore before deleting account
       if (user != null) {
         await _deleteUserData(user.uid);

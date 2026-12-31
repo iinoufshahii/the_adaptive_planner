@@ -12,7 +12,11 @@ class TaskBreakdownService {
   static Future<List<String>> breakdownTask(String taskTitle,
       String? taskDescription, TaskPriority priority, DateTime deadline) async {
     print('=== Task Breakdown Service ===');
-    print('Breaking down task: $taskTitle');
+
+    // Without a key the request can only fail, so do not send the task.
+    if (_apiKey.isEmpty) {
+      return _generateFallbackSubtasks(taskTitle, taskDescription);
+    }
 
     try {
       // Construct detailed prompt for AI
@@ -106,10 +110,8 @@ Example format:
     if (response.statusCode == 200) {
       final responseData = jsonDecode(response.body);
       final content = responseData['choices'][0]['message']['content'];
-      print('AI Response: $content');
       return content;
     } else {
-      print('API Error: ${response.body}');
       throw Exception(
           'OpenRouter API failed with status ${response.statusCode}');
     }
@@ -144,7 +146,6 @@ Example format:
       return subtasks;
     } catch (e) {
       print('=== Parse Error: $e ===');
-      print('Raw response was: $aiResponse');
 
       // Try to extract subtasks from plain text response
       return _extractSubtasksFromText(aiResponse);

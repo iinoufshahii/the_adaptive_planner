@@ -1,14 +1,17 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow authenticated users to upload/read/write their own avatar images
-    match /avatars/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-    
-    // Allow authenticated users to upload/read/write their own avatar images with file extension
-    match /avatars/{userId}.{extension} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    // Users can manage only their own avatar, saved as <uid>.jpg
+    match /avatars/{fileName} {
+      function isOwner() {
+        return request.auth != null && fileName == request.auth.uid + '.jpg';
+      }
+
+      allow read, delete: if isOwner();
+      // Images only, up to 2 MB
+      allow create, update: if isOwner()
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
     }
     
     // Deny all other access
