@@ -7,9 +7,14 @@ import '../models/journal_entry.dart';
 import 'ai_service.dart';
 
 class JournalService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final AiService _aiService = AiService();
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
+  final AiService _aiService;
+
+  JournalService({FirebaseFirestore? db, FirebaseAuth? auth, AiService? ai})
+      : _firestore = db ?? FirebaseFirestore.instance,
+        _auth = auth ?? FirebaseAuth.instance,
+        _aiService = ai ?? AiService();
 
   Stream<List<JournalEntry>> getJournalEntries() {
     final user = _auth.currentUser;
@@ -24,7 +29,7 @@ class JournalService {
         .map((snapshot) {
       return snapshot.docs.map((doc) {
         // Make sure to cast the data Map to the correct type
-        return JournalEntry.fromMap(doc.data(), doc.id);
+        return JournalEntry.fromMap(doc.data(), doc.id).withSteps();
       }).toList();
     });
   }

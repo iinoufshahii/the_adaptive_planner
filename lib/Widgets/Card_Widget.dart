@@ -736,180 +736,188 @@ class JournalCard extends StatelessWidget {
                   Theme(
                     data: Theme.of(context)
                         .copyWith(dividerColor: Colors.transparent),
-                    child: ExpansionTile(
-                      title: Text(
-                        'AI Suggestions',
-                        style: TextStyle(
-                          fontSize: ResponsiveUtils.getSmallFontSize(context),
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                      tilePadding: EdgeInsets.symmetric(
-                          horizontal: defaultPadding * 0.6),
-                      collapsedIconColor:
-                          isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                      iconColor:
-                          isDark ? Colors.grey.shade300 : Colors.grey.shade800,
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            defaultPadding * 0.6,
-                            0,
-                            defaultPadding * 0.6,
-                            defaultPadding * 0.6,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: ExpansionTile(
+                        title: Text(
+                          'Suggestions',
+                          style: TextStyle(
+                            fontSize: ResponsiveUtils.getSmallFontSize(context),
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.2,
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (aiFeedback != null &&
-                                  aiFeedback!.isNotEmpty) ...[
-                                Text(
-                                  'Suggestion',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
-                                    fontSize: ResponsiveUtils.getSmallFontSize(
-                                        context),
-                                    letterSpacing: 0.2,
+                        ),
+                        tilePadding: EdgeInsets.symmetric(
+                            horizontal: defaultPadding * 0.6),
+                        collapsedIconColor: isDark
+                            ? Colors.grey.shade400
+                            : Colors.grey.shade600,
+                        iconColor: isDark
+                            ? Colors.grey.shade300
+                            : Colors.grey.shade800,
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              defaultPadding * 0.6,
+                              0,
+                              defaultPadding * 0.6,
+                              defaultPadding * 0.6,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (aiFeedback != null &&
+                                    aiFeedback!.isNotEmpty) ...[
+                                  Text(
+                                    'Suggestion',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color:
+                                          Theme.of(context).colorScheme.primary,
+                                      fontSize:
+                                          ResponsiveUtils.getSmallFontSize(
+                                              context),
+                                      letterSpacing: 0.2,
+                                    ),
                                   ),
-                                ),
-                                SizedBox(
-                                    height: ResponsiveUtils.getColumnSpacing(
-                                            context) *
-                                        0.5),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: BackdropFilter(
-                                    filter:
-                                        ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        color: isDark
-                                            ? Colors.blue
-                                                .withValues(alpha: 0.15)
-                                            : Colors.blue
-                                                .withValues(alpha: 0.08),
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: Colors.blue.withValues(
-                                              alpha: isDark ? 0.35 : 0.2),
-                                          width: 1,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        aiFeedback!,
-                                        style: TextStyle(
+                                  SizedBox(
+                                      height: ResponsiveUtils.getColumnSpacing(
+                                              context) *
+                                          0.5),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: BackdropFilter(
+                                      filter: ImageFilter.blur(
+                                          sigmaX: 5, sigmaY: 5),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
                                           color: isDark
-                                              ? Colors.white
-                                              : Colors.grey.shade800,
-                                          fontSize:
-                                              ResponsiveUtils.getSmallFontSize(
-                                                  context),
-                                          height: 1.5,
-                                          fontWeight: FontWeight.w500,
+                                              ? Colors.blue
+                                                  .withValues(alpha: 0.15)
+                                              : Colors.blue
+                                                  .withValues(alpha: 0.08),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: Colors.blue.withValues(
+                                                alpha: isDark ? 0.35 : 0.2),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          aiFeedback!,
+                                          style: TextStyle(
+                                            color: isDark
+                                                ? Colors.white
+                                                : Colors.grey.shade800,
+                                            fontSize: ResponsiveUtils
+                                                .getSmallFontSize(context),
+                                            height: 1.5,
+                                            fontWeight: FontWeight.w500,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                SizedBox(
-                                    height: ResponsiveUtils.getColumnSpacing(
-                                            context) *
-                                        0.75),
-                              ],
-                              if (actionableSteps != null &&
-                                  actionableSteps!.isNotEmpty) ...[
-                                Text(
-                                  'Actionable Steps',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
-                                    fontSize: ResponsiveUtils.getSmallFontSize(
-                                        context),
-                                    letterSpacing: 0.2,
+                                  SizedBox(
+                                      height: ResponsiveUtils.getColumnSpacing(
+                                              context) *
+                                          0.75),
+                                ],
+                                if (actionableSteps != null &&
+                                    actionableSteps!.isNotEmpty) ...[
+                                  Text(
+                                    'Actionable Steps',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color:
+                                          Theme.of(context).colorScheme.primary,
+                                      fontSize:
+                                          ResponsiveUtils.getSmallFontSize(
+                                              context),
+                                      letterSpacing: 0.2,
+                                    ),
                                   ),
-                                ),
-                                SizedBox(
-                                    height: ResponsiveUtils.getColumnSpacing(
-                                            context) *
-                                        0.5),
-                                ...actionableSteps!.asMap().entries.map((e) {
-                                  int idx = e.key;
-                                  String step = e.value;
-                                  return Padding(
-                                    padding: EdgeInsets.only(
-                                        bottom:
-                                            ResponsiveUtils.getColumnSpacing(
-                                                    context) *
-                                                0.5),
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Container(
-                                          width: 24,
-                                          height: 24,
-                                          decoration: BoxDecoration(
-                                            gradient: LinearGradient(
-                                              colors: [
-                                                Colors.green.shade400,
-                                                Colors.green.shade600,
+                                  SizedBox(
+                                      height: ResponsiveUtils.getColumnSpacing(
+                                              context) *
+                                          0.5),
+                                  ...actionableSteps!.asMap().entries.map((e) {
+                                    int idx = e.key;
+                                    String step = e.value;
+                                    return Padding(
+                                      padding: EdgeInsets.only(
+                                          bottom:
+                                              ResponsiveUtils.getColumnSpacing(
+                                                      context) *
+                                                  0.5),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Container(
+                                            width: 24,
+                                            height: 24,
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                colors: [
+                                                  Colors.green.shade400,
+                                                  Colors.green.shade600,
+                                                ],
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.green.shade400
+                                                      .withValues(alpha: 0.3),
+                                                  blurRadius: 6,
+                                                  offset: const Offset(0, 2),
+                                                ),
                                               ],
                                             ),
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.green.shade400
-                                                    .withValues(alpha: 0.3),
-                                                blurRadius: 6,
-                                                offset: const Offset(0, 2),
+                                            child: Center(
+                                              child: Text(
+                                                '${idx + 1}',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 11,
+                                                ),
                                               ),
-                                            ],
+                                            ),
                                           ),
-                                          child: Center(
+                                          SizedBox(
+                                              width: ResponsiveUtils
+                                                      .getColumnSpacing(
+                                                          context) *
+                                                  0.75),
+                                          Expanded(
                                             child: Text(
-                                              '${idx + 1}',
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 11,
+                                              step,
+                                              style: TextStyle(
+                                                fontSize: ResponsiveUtils
+                                                    .getSmallFontSize(context),
+                                                color: isDark
+                                                    ? Colors.white
+                                                        .withValues(alpha: 0.8)
+                                                    : Colors.grey.shade800,
+                                                height: 1.5,
+                                                fontWeight: FontWeight.w500,
                                               ),
                                             ),
                                           ),
-                                        ),
-                                        SizedBox(
-                                            width: ResponsiveUtils
-                                                    .getColumnSpacing(context) *
-                                                0.75),
-                                        Expanded(
-                                          child: Text(
-                                            step,
-                                            style: TextStyle(
-                                              fontSize: ResponsiveUtils
-                                                  .getSmallFontSize(context),
-                                              color: isDark
-                                                  ? Colors.white
-                                                      .withValues(alpha: 0.8)
-                                                  : Colors.grey.shade800,
-                                              height: 1.5,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }),
+                                        ],
+                                      ),
+                                    );
+                                  }),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
               ],

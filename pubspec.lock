@@ -185,14 +185,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.3.1"
-  dart_openai:
-    dependency: "direct main"
-    description:
-      name: dart_openai
-      sha256: e7d297c932a6d6196ed75eef06aeea3de54d9e3c356846bc0e3493b0080b7030
-      url: "https://pub.dev"
-    source: hosted
-    version: "6.1.1"
   dbus:
     dependency: transitive
     description:
@@ -257,22 +249,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.5.3"
-  fetch_api:
-    dependency: transitive
-    description:
-      name: fetch_api
-      sha256: "636fda7fcd46344696ff8c6a24e5a968b996d588244c7b257f07575497731a5e"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.3.2"
-  fetch_client:
-    dependency: transitive
-    description:
-      name: fetch_client
-      sha256: "2125ffb6325e0045cc3cbfca1a87e6defe9afa27d85dc14857c1cf3835a9a636"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.2.1"
   ffi:
     dependency: transitive
     description:

@@ -48,7 +48,7 @@ You ──▶ Flutter app ──▶ Firebase (Auth · Firestore · Storage)
    flutter pub get
    ```
 3. Connect your own Firebase project with `flutterfire configure`.
-4. Get an API key from [OpenRouter](https://openrouter.ai/) and pass it in at run time, never in code:
+4. Optional: for AI answers, get an API key from [OpenRouter](https://openrouter.ai/) and pass it in at run time, never in code. Without one, journal feedback and steps are made on the device:
    ```bash
    flutter run --dart-define=OPENROUTER_API_KEY=your-key-here
    ```

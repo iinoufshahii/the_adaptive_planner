@@ -13,6 +13,8 @@ library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../utils/journal_reflection.dart';
+
 /// Entry type differentiation for journal data.
 ///
 /// - full: Complete journal entry with text, mood, AI feedback
@@ -88,6 +90,29 @@ class JournalEntry {
     this.actionableSteps,
     this.entryType = 'full',
   });
+
+  /// This entry, with steps made on the device if its analysis failed or was
+  /// cut off. A mood it already has is kept.
+  JournalEntry withSteps() {
+    if (isAnalysing ||
+        entryType != 'full' ||
+        text.trim().isEmpty ||
+        (actionableSteps ?? const []).isNotEmpty) {
+      return this;
+    }
+    final local = reflectOnJournal(text);
+    return JournalEntry(
+      id: id,
+      userId: userId,
+      text: text,
+      date: date,
+      mood: hasMood ? mood : local['mood'] as String,
+      aiFeedback:
+          hasMood && aiFeedback != null ? aiFeedback : local['feedback'],
+      actionableSteps: local['actionableSteps'] as List<String>,
+      entryType: entryType,
+    );
+  }
 
   /// Converts JournalEntry to a Map for Firestore storage.
   ///

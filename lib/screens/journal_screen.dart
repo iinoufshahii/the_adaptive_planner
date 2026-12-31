@@ -757,7 +757,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'AI Suggestion',
+                            'Suggestion',
                             style: TextStyle(
                               fontSize:
                                   ResponsiveUtils.getTitleFontSize(context) *
