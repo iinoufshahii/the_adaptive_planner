@@ -13,7 +13,6 @@ library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-
 /// Entry type differentiation for journal data.
 ///
 /// - full: Complete journal entry with text, mood, AI feedback
@@ -70,6 +69,15 @@ class JournalEntry {
   /// - [aiFeedback]: Optional AI-generated analysis
   /// - [actionableSteps]: Optional list of recommended actions
   /// - [entryType]: Entry type (default: 'full' for backward compatibility)
+  /// Whether a mood was found. 'Error' only records that the analysis failed.
+  bool get hasMood => (mood ?? '').isNotEmpty && mood != 'Error';
+
+  /// Whether the analysis is still running. Entries whose analysis was cut off
+  /// stop counting as pending after two minutes.
+  bool get isAnalysing =>
+      mood == null &&
+      DateTime.now().difference(date) < const Duration(minutes: 2);
+
   JournalEntry({
     this.id,
     required this.userId,

@@ -10,10 +10,14 @@ import 'package:flutter/material.dart';
 
 import '../dialogs/app_dialogs.dart';
 import '../models/task.dart';
-import '../Service/ai_service.dart';
+import '../Service/focus_service.dart';
+import '../Service/focus_timer_manager.dart';
+import '../Service/task_breakdown_service.dart';
 import '../Service/task_service.dart';
 import '../Widgets/Responsive_widget.dart';
 import 'add_edit_task_screen.dart';
+import 'pomodoro_screen.dart';
+import '../utils/task_logic.dart';
 
 class TaskDetailPage extends StatefulWidget {
   final Task task;
@@ -27,7 +31,6 @@ class TaskDetailPage extends StatefulWidget {
 }
 
 class _TaskDetailPageState extends State<TaskDetailPage> {
-  final AiService _aiService = AiService();
   bool _isGeneratingSubtasks = false;
   List<String> _suggestedSubtasks = [];
   final Set<int> _selectedSubtasks = {};
@@ -38,33 +41,19 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     setState(() => _isGeneratingSubtasks = true);
 
     try {
-      // Create a prompt for subtask generation
-      final prompt = '''
-Task: ${widget.task.title}
-${widget.task.description != null ? 'Description: ${widget.task.description}' : ''}
-Priority: ${widget.task.priority.name}
-Category: ${widget.task.category}
-
-Break this task into 3-5 actionable subtasks. Each subtask should be:
-- Specific and clear
-- Completable in 15-60 minutes  
-- Logically ordered
-- Action-oriented (start with verbs)
-
-Respond with only a JSON array of subtask strings.
-''';
-
-      final result = await _aiService.analyzeJournalEntry(prompt);
-      final subtasks = result['actionableSteps'] as List<String>? ?? [];
+      final task = widget.task;
+      final subtasks = await TaskBreakdownService.breakdownTask(
+          task.title, task.description, task.priority, task.deadline);
 
       if (mounted) {
         setState(() {
           _suggestedSubtasks = subtasks;
+          _selectedSubtasks.clear();
           _isGeneratingSubtasks = false;
         });
         await showFloatingBottomDialog(
           context,
-          message: 'Subtasks generated successfully!',
+          message: 'Pick the steps you want to keep.',
           type: AppMessageType.success,
         );
       }
@@ -78,6 +67,22 @@ Respond with only a JSON array of subtask strings.
         );
       }
     }
+  }
+
+  /// Opens the focus timer for [task]. A session that is already running is
+  /// shown as it is, never restarted.
+  Future<void> _startFocus(Task task) async {
+    final timer = FocusTimerManager();
+    if (timer.prefs == null) await timer.loadPrefs();
+    if (timer.phase == PomodoroPhase.idle) {
+      timer.startWork(taskId: task.id, taskTitle: task.title);
+    }
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+          builder: (_) => PomodoroScreen(focusService: FocusService())),
+    );
   }
 
   Future<void> _saveSubtasks() async {
@@ -279,8 +284,35 @@ Respond with only a JSON array of subtask strings.
                                       0.5),
                               _buildInfoRow(
                                   'Due',
-                                  _formatDeadline(task.deadline),
+                                  dueLabel(task.deadline, DateTime.now()),
                                   Colors.orange),
+                              if (task.repeat != TaskRepeat.none) ...[
+                                SizedBox(
+                                    height: ResponsiveUtils.getColumnSpacing(
+                                            context) *
+                                        0.5),
+                                _buildInfoRow('Repeats', task.repeat.label,
+                                    theme.colorScheme.primary),
+                              ],
+                              if (!task.isCompleted) ...[
+                                SizedBox(
+                                    height: ResponsiveUtils.getColumnSpacing(
+                                        context)),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton.icon(
+                                    onPressed: () => _startFocus(task),
+                                    icon: const Icon(Icons.timer_outlined),
+                                    label: const Text('Start Focus Session'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor:
+                                          theme.colorScheme.primary,
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 12),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -426,10 +458,7 @@ Respond with only a JSON array of subtask strings.
                                     try {
                                       // Clear existing subtasks
                                       await widget.taskService
-                                          .updateTaskSubtasks(
-                                        widget.task.id!,
-                                        [],
-                                      );
+                                          .clearSubtasks(widget.task.id!);
                                       if (mounted) {
                                         await showFloatingBottomDialog(
                                           buildContext,
@@ -464,7 +493,9 @@ Respond with only a JSON array of subtask strings.
                     // AI Subtasks Section
                     Text(
                       task.subtasks.isEmpty
-                          ? 'AI-Powered Task Breakdown'
+                          ? TaskBreakdownService.usesAi
+                              ? 'AI-Powered Task Breakdown'
+                              : 'Task Breakdown'
                           : 'Generate New Subtasks',
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
@@ -513,7 +544,9 @@ Respond with only a JSON array of subtask strings.
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Break this complex task into smaller, manageable steps using AI assistance.',
+                                TaskBreakdownService.usesAi
+                                    ? 'Break this complex task into smaller, manageable steps using AI assistance.'
+                                    : 'Break this task into smaller steps from a ready-made list.',
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: theme.brightness == Brightness.dark
                                       ? Colors.white.withValues(alpha: 0.7)
@@ -536,7 +569,9 @@ Respond with only a JSON array of subtask strings.
                                       : const Icon(Icons.auto_awesome),
                                   label: Text(_isGeneratingSubtasks
                                       ? 'Generating Subtasks...'
-                                      : 'Break into Subtasks (AI)'),
+                                      : TaskBreakdownService.usesAi
+                                          ? 'Break into Subtasks (AI)'
+                                          : 'Suggest Subtasks'),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: theme.colorScheme.primary,
                                     padding: const EdgeInsets.symmetric(
@@ -706,21 +741,6 @@ Respond with only a JSON array of subtask strings.
         return Colors.orange;
       case TaskPriority.low:
         return Colors.blue;
-    }
-  }
-
-  String _formatDeadline(DateTime deadline) {
-    final now = DateTime.now();
-    final difference = deadline.difference(now);
-
-    if (difference.isNegative) {
-      return 'Overdue';
-    } else if (difference.inDays == 0) {
-      return 'Today';
-    } else if (difference.inDays == 1) {
-      return 'Tomorrow';
-    } else {
-      return '${difference.inDays} days';
     }
   }
 }

@@ -47,8 +47,7 @@ void main() {
   });
 
   test('every fourth work block earns a long break', () {
-    expect(
-        [for (var i = 1; i <= 8; i++) earnsLongBreak(i, 4)],
+    expect([for (var i = 1; i <= 8; i++) earnsLongBreak(i, 4)],
         [false, false, false, true, false, false, false, true]);
   });
 

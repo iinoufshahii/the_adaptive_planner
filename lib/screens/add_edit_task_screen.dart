@@ -15,6 +15,7 @@ import '../Service/category_service.dart';
 import '../Service/task_service.dart';
 import '../Theme/App_Theme.dart';
 import '../Widgets/Responsive_widget.dart';
+import '../utils/task_logic.dart';
 
 /// StatefulWidget for task form with optional editing mode.
 class AddEditTaskScreen extends StatefulWidget {
@@ -53,6 +54,12 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
   /// Selected required energy level (high/medium/low)
   late TaskEnergyLevel _selectedEnergy;
 
+  /// How often the task comes back
+  late TaskRepeat _selectedRepeat;
+
+  /// Categories currently offered in the dropdown
+  List<String> _categories = const [];
+
   /// Service to fetch and manage custom categories
   final CategoryService _categoryService = CategoryService();
 
@@ -67,8 +74,9 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
         task?.deadline ?? DateTime.now().add(const Duration(hours: 1));
     _selectedPriority = task?.priority ?? TaskPriority.low;
     // Initialize category as string (default to 'personal')
-    _selectedCategory = task?.category ?? 'personal';
+    _selectedCategory = task?.category ?? 'Personal';
     _selectedEnergy = task?.requiredEnergy ?? TaskEnergyLevel.low;
+    _selectedRepeat = task?.repeat ?? TaskRepeat.none;
   }
 
   @override
@@ -143,21 +151,28 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
       return;
     }
 
-    // Build task object from form fields
-    final task = Task(
-      id: widget.task?.id, // Null if new task, preserves ID if editing
-      userId: user.uid,
+    final description = _descriptionController.text.trim();
+    // The dropdown shows the resolved name, so save what is on screen
+    final category = _categories.isEmpty
+        ? _selectedCategory
+        : resolveCategory(_selectedCategory, _categories);
+    final original = widget.task ??
+        Task(
+          userId: user.uid,
+          title: '',
+          deadline: _selectedDeadline,
+          priority: _selectedPriority,
+          category: category,
+          requiredEnergy: _selectedEnergy,
+        );
+    final task = original.withEdits(
       title: _titleController.text.trim(),
-      // Only set description if provided and non-empty
-      description: _descriptionController.text.trim().isEmpty
-          ? null
-          : _descriptionController.text.trim(),
+      description: description.isEmpty ? null : description,
       deadline: _selectedDeadline,
       priority: _selectedPriority,
-      category: _selectedCategory, // Category is now a string
+      category: category,
       requiredEnergy: _selectedEnergy,
-      isCompleted: widget.task?.isCompleted ??
-          false, // Preserve completion state if editing
+      repeat: _selectedRepeat,
     );
 
     try {
@@ -165,7 +180,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
       if (widget.task == null) {
         await widget.taskService.addTask(task);
       } else {
-        await widget.taskService.updateTask(task);
+        await widget.taskService.updateTaskDetails(task);
       }
       // Show success message and pop screen
       if (mounted) {
@@ -354,6 +369,19 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
                                 height:
                                     ResponsiveUtils.getColumnSpacing(context) *
                                         0.75),
+                            _buildDropdown<TaskRepeat>(
+                              context: context,
+                              label: 'Repeat',
+                              value: _selectedRepeat,
+                              items: TaskRepeat.values,
+                              labelOf: (r) => r.label,
+                              onChanged: (val) =>
+                                  setState(() => _selectedRepeat = val!),
+                            ),
+                            SizedBox(
+                                height:
+                                    ResponsiveUtils.getColumnSpacing(context) *
+                                        0.75),
                             _buildDropdown<TaskPriority>(
                               context: context,
                               label: 'Priority',
@@ -530,7 +558,9 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
           ),
           child: Text(
             'Change',
-            style: TextStyle(color: onSurface, fontWeight: FontWeight.w600),
+            style: TextStyle(
+                color: theme.colorScheme.onSecondaryContainer,
+                fontWeight: FontWeight.w600),
           ),
         ),
       ],
@@ -543,10 +573,11 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
     required T value,
     required List<T> items,
     required ValueChanged<T?> onChanged,
+    String Function(T)? labelOf,
   }) {
     final theme = Theme.of(context);
     final onSurface = theme.colorScheme.onSurface;
-    String formatEnum(T e) => e.name.toUpperCase();
+    String formatEnum(T e) => (labelOf?.call(e) ?? e.name).toUpperCase();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -633,6 +664,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
         }
 
         final categories = snapshot.data ?? [];
+        _categories = categories;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -653,9 +685,9 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
-                  value: categories.contains(_selectedCategory)
-                      ? _selectedCategory
-                      : (categories.isNotEmpty ? categories.first : 'personal'),
+                  value: categories.isEmpty
+                      ? null
+                      : resolveCategory(_selectedCategory, categories),
                   isExpanded: true,
                   style: TextStyle(color: onSurface, fontSize: 16),
                   dropdownColor: theme.colorScheme.surface,

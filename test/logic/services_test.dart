@@ -97,7 +97,8 @@ void main() {
     test('a category cannot be renamed to one that exists', () async {
       await service.addCategory('Gym');
       await service.addCategory('Music');
-      await expectLater(service.updateCategory('Gym', 'music'), throwsException);
+      await expectLater(
+          service.updateCategory('Gym', 'music'), throwsException);
       await expectLater(service.updateCategory('Gym', 'Work'), throwsException);
     });
 

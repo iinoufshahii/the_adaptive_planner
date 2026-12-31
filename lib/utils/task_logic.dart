@@ -3,6 +3,8 @@
 /// everything can be tested with a fixed clock.
 library;
 
+import 'package:intl/intl.dart';
+
 import '../models/task.dart';
 
 /// Sections of the task list, in display order.
@@ -14,6 +16,16 @@ extension TaskGroupLabel on TaskGroup {
         TaskGroup.today => 'Today',
         TaskGroup.upcoming => 'Upcoming',
         TaskGroup.completed => 'Completed',
+      };
+}
+
+extension TaskRepeatLabel on TaskRepeat {
+  String get label => switch (this) {
+        TaskRepeat.none => 'Does not repeat',
+        TaskRepeat.daily => 'Every day',
+        TaskRepeat.weekdays => 'Every weekday',
+        TaskRepeat.weekly => 'Every week',
+        TaskRepeat.monthly => 'Every month',
       };
 }
 
@@ -79,8 +91,7 @@ DateTime? nextDeadline(DateTime deadline, TaskRepeat repeat, DateTime now,
       deadline.day + offset, deadline.hour, deadline.minute);
   DateTime month(int offset) {
     final wanted = monthDay ?? deadline.day;
-    final lastDay =
-        DateTime(deadline.year, deadline.month + offset + 1, 0).day;
+    final lastDay = DateTime(deadline.year, deadline.month + offset + 1, 0).day;
     return DateTime(deadline.year, deadline.month + offset,
         wanted < lastDay ? wanted : lastDay, deadline.hour, deadline.minute);
   }
@@ -91,8 +102,27 @@ DateTime? nextDeadline(DateTime deadline, TaskRepeat repeat, DateTime now,
       TaskRepeat.monthly => month(step),
       _ => day(step),
     };
-    final skipped = repeat == TaskRepeat.weekdays &&
-        next.weekday > DateTime.friday;
+    final skipped =
+        repeat == TaskRepeat.weekdays && next.weekday > DateTime.friday;
     if (next.isAfter(now) && next.isAfter(deadline) && !skipped) return next;
   }
+}
+
+/// Whole calendar days from [now] to [date]. UTC keeps clock changes out of
+/// the sum, and 8 AM tomorrow is one day away even late in the evening.
+int calendarDaysUntil(DateTime date, DateTime now) =>
+    DateTime.utc(date.year, date.month, date.day)
+        .difference(DateTime.utc(now.year, now.month, now.day))
+        .inDays;
+
+/// Short text for when a task is due.
+String dueLabel(DateTime deadline, DateTime now) {
+  final time = DateFormat('h:mm a').format(deadline);
+  final day = DateFormat('MMM d').format(deadline);
+  if (deadline.isBefore(now)) return 'Overdue, $day $time';
+  return switch (calendarDaysUntil(deadline, now)) {
+    0 => 'Today, $time',
+    1 => 'Tomorrow, $time',
+    final days => 'In $days days, $day',
+  };
 }

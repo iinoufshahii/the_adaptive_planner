@@ -32,8 +32,6 @@ class _PomodoroScreenState extends State<PomodoroScreen>
   late final AnimationController _pulseController;
 
   // Local override values for custom session settings
-  int? _customShortBreakMinutes;
-  int? _customLongBreakMinutes;
 
   // Study goal state
   late TextEditingController _studyGoalController;
@@ -75,19 +73,8 @@ class _PomodoroScreenState extends State<PomodoroScreen>
 
   /// Get total seconds for current phase based on manager prefs
   int _getPhaseTotalSeconds() {
-    final prefs = _manager.prefs;
-    if (prefs == null) return 1;
-
-    switch (_manager.phase) {
-      case PomodoroPhase.work:
-        return prefs.workMinutes * 60;
-      case PomodoroPhase.shortBreak:
-        return (_customShortBreakMinutes ?? prefs.shortBreakMinutes) * 60;
-      case PomodoroPhase.longBreak:
-        return (_customLongBreakMinutes ?? prefs.longBreakMinutes) * 60;
-      case PomodoroPhase.idle:
-        return prefs.workMinutes * 60;
-    }
+    final seconds = _manager.phaseSeconds;
+    return seconds == 0 ? 1 : seconds;
   }
 
   /// Get color based on current phase with theme awareness
@@ -196,22 +183,14 @@ class _PomodoroScreenState extends State<PomodoroScreen>
         studyGoalController: _studyGoalController,
         onSaveStudyGoal: _saveStudyGoal,
         onCustomBreaksSet: (shortBreak, longBreak) {
-          setState(() {
-            _customShortBreakMinutes = shortBreak;
-            _customLongBreakMinutes = longBreak;
-          });
+          _manager.setCustomBreaks(
+              shortMinutes: shortBreak, longMinutes: longBreak);
         },
       ),
     );
   }
 
   /// Reset custom break settings for next session
-  void _resetCustomBreaks() {
-    setState(() {
-      _customShortBreakMinutes = null;
-      _customLongBreakMinutes = null;
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -234,7 +213,6 @@ class _PomodoroScreenState extends State<PomodoroScreen>
               icon: const Icon(Icons.refresh_rounded),
               onPressed: () {
                 _manager.reset();
-                _resetCustomBreaks();
               },
             ),
           IconButton(
@@ -361,7 +339,7 @@ class _PomodoroScreenState extends State<PomodoroScreen>
       children: [
         if (phase == PomodoroPhase.idle)
           ElevatedButton.icon(
-            onPressed: _manager.startWork,
+            onPressed: () => _manager.startWork(),
             icon: const Icon(Icons.play_arrow_rounded),
             label: const Text('Start Work'),
           ),
@@ -381,7 +359,6 @@ class _PomodoroScreenState extends State<PomodoroScreen>
           OutlinedButton.icon(
             onPressed: () {
               _manager.saveAndEnd();
-              _resetCustomBreaks();
             },
             icon: const Icon(Icons.stop_circle_outlined),
             label: const Text('Save & End'),
@@ -394,14 +371,30 @@ class _PomodoroScreenState extends State<PomodoroScreen>
   Widget _buildSessionInfo(ThemeData theme, Color color) {
     final lastSync = _manager.lastSync;
     final syncText = lastSync == null
-        ? 'Session started — syncing every minute'
+        ? _manager.phase == PomodoroPhase.idle
+            ? 'Press Start Work when you are ready'
+            : 'Session started, syncing every minute'
         : 'Last sync: ${TimeOfDay.fromDateTime(lastSync).format(context)}';
 
-    final customSettings =
-        _customShortBreakMinutes != null || _customLongBreakMinutes != null;
+    final customSettings = _manager.hasCustomBreaks;
+    final taskTitle = _manager.taskTitle;
 
     return Column(
       children: [
+        if (taskTitle != null) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              'Working on: $taskTitle',
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         AnimatedOpacity(
           opacity: 1.0,
           duration: const Duration(milliseconds: 400),

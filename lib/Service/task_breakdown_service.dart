@@ -5,8 +5,10 @@ import 'package:http/http.dart' as http;
 import '../models/task.dart';
 
 class TaskBreakdownService {
-  static const String _apiKey =
-      String.fromEnvironment('OPENROUTER_API_KEY');
+  static const String _apiKey = String.fromEnvironment('OPENROUTER_API_KEY');
+
+  /// Whether steps come from the AI, or from the built-in lists.
+  static bool get usesAi => _apiKey.isNotEmpty;
 
   /// Break down a complex task into smaller, manageable subtasks using AI
   static Future<List<String>> breakdownTask(String taskTitle,

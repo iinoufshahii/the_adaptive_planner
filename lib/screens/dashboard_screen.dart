@@ -26,6 +26,7 @@ import 'analytics_screen.dart';
 import 'journal_screen.dart';
 import 'pomodoro_screen.dart';
 import 'settings_screen.dart';
+import 'task_detail_page.dart';
 import 'task_list_screen.dart';
 
 /// Main dashboard StatefulWidget managing app navigation and screen lifecycle.
@@ -205,9 +206,6 @@ class HomeScreenContent extends StatefulWidget {
 
 /// State managing midnight reset scheduling and mood check-in prompt logic.
 class _HomeScreenContentState extends State<HomeScreenContent> {
-  /// Static flag: prevents multiple midnight reset timers from being scheduled
-  static bool _midnightScheduled = false;
-
   /// Timer reference for midnight reset - allows cleanup on dispose
   Timer? _midnightTimer;
 
@@ -215,7 +213,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
   void initState() {
     super.initState();
     // Schedule daily reset at midnight to reset focus session streak
-    _scheduleMidnightResetOnce();
+    _scheduleMidnightReset();
     // Queue mood check-in prompt after frame renders to ensure UI is ready
     WidgetsBinding.instance
         .addPostFrameCallback((_) => _showMoodCheckInIfNeeded());
@@ -231,11 +229,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
   /// Schedule daily reset at midnight to clear focus session state.
   /// Uses static flag to ensure only one timer runs at a time.
   /// Reschedules itself recursively each day.
-  void _scheduleMidnightResetOnce() {
-    // Guard: prevent multiple timers if called multiple times
-    if (_midnightScheduled) return;
-    _midnightScheduled = true;
-
+  void _scheduleMidnightReset() {
     final now = DateTime.now();
     // Calculate tomorrow midnight (start of next day)
     final tomorrow = DateTime(now.year, now.month, now.day + 1);
@@ -250,11 +244,9 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
         // Persist reset date to Firestore for focus streak tracking
         await widget.focusService.setLastResetDate(user.uid, DateTime.now());
       }
-      // Rebuild UI if widget still mounted after async operation
-      if (mounted) setState(() {});
-      // Reset flag and reschedule for next day
-      _midnightScheduled = false;
-      _scheduleMidnightResetOnce();
+      if (!mounted) return;
+      setState(() {}); // Show the new day's numbers
+      _scheduleMidnightReset();
     });
   }
 
@@ -270,7 +262,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
       final today = DateTime.now();
       // Generate unique key for today's mood dismissal (format: mood_dismissed_YYYY_M_D)
       final todayKey =
-          'mood_dismissed_${today.year}_${today.month}_${today.day}';
+          'mood_dismissed_${user.uid}_${today.year}_${today.month}_${today.day}';
       // Check if user already dismissed today's mood check-in
       final wasDismissedToday = prefs.getBool(todayKey) ?? false;
 
@@ -546,7 +538,10 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   'Smart Task Suggestions',
@@ -556,7 +551,6 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                     color: onSurface,
                   ),
                 ),
-                const SizedBox(width: 8),
                 if (currentMood != null || currentEnergyLevel != null)
                   Container(
                     padding:
@@ -570,7 +564,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                     ),
                     child: Text(
                       currentMood != null && currentEnergyLevel != null
-                          ? 'AI powered'
+                          ? 'Based on your mood and energy'
                           : currentMood != null
                               ? 'Based on mood'
                               : 'Based on energy',
@@ -703,7 +697,8 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => TaskListScreen(
+                builder: (context) => TaskDetailPage(
+                  task: task,
                   taskService: widget.taskService,
                 ),
               ),
@@ -745,8 +740,8 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     final user = FirebaseAuth.instance.currentUser;
     // Guard: Return empty widget if user is not authenticated
     if (user == null) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    final onSurface = theme.colorScheme.onSurface;
+    // The card stays light blue in both themes, so its text is always dark.
+    const cardText = Color(0xFF10212B);
 
     // StreamBuilder: Listen to latest mood check-in for current user
     // Updates widget whenever user logs a new mood today
@@ -787,6 +782,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
           }
           // Update headline to show current mood
           headline = 'Feeling ${entry.mood}';
+          subtitle = 'Tap to update your mood';
         }
         // InkWell: Makes card tappable for mood selection dialog
         // TapCallback: Open mood selection dialog on tap
@@ -898,7 +894,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                               fontSize:
                                   ResponsiveUtils.getTitleFontSize(context),
                               fontWeight: FontWeight.bold,
-                              color: onSurface,
+                              color: cardText,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -909,7 +905,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                             style: TextStyle(
                               fontSize:
                                   ResponsiveUtils.getBodyFontSize(context),
-                              color: onSurface.withValues(alpha: 0.75),
+                              color: cardText.withValues(alpha: 0.75),
                             ),
                           ),
                         ],
@@ -918,7 +914,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                     // Edit icon: Visual indicator that card is tappable/editable
                     Icon(
                       Icons.edit_rounded,
-                      color: onSurface.withValues(alpha: 0.6),
+                      color: cardText.withValues(alpha: 0.6),
                     ),
                   ],
                 ),
@@ -990,7 +986,8 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                             color: color,
                             fontWeight: FontWeight.bold,
                             fontSize:
-                                ResponsiveUtils.getSmallFontSize(context))),
+                                ResponsiveUtils.getTitleFontSize(context) *
+                                    1.2)),
                   ),
                 ],
               ),
@@ -1114,31 +1111,38 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                                   color: softBlue.withValues(alpha: 0.7),
                                   size: ResponsiveUtils.getIconSize(context)),
                               // Container: Badge showing study hours progress
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                    horizontal:
-                                        ResponsiveUtils.isMobile(context)
-                                            ? 8
-                                            : 12,
-                                    vertical: ResponsiveUtils.isMobile(context)
-                                        ? 4
-                                        : 6),
-                                decoration: BoxDecoration(
-                                  color: softBlue.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(8),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal:
+                                            ResponsiveUtils.isMobile(context)
+                                                ? 8
+                                                : 12,
+                                        vertical:
+                                            ResponsiveUtils.isMobile(context)
+                                                ? 4
+                                                : 6),
+                                    decoration: BoxDecoration(
+                                      color: softBlue.withValues(alpha: 0.15),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    // Value text: "2.5/4 Hrs" formatted display
+                                    child: Text(value,
+                                        style: TextStyle(
+                                            color:
+                                                softBlue.withValues(alpha: 0.9),
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: ResponsiveUtils
+                                                .getTitleFontSize(context))),
+                                  ),
                                 ),
-                                // Value text: "2.5/4 Hrs" formatted display
-                                child: Text(value,
-                                    style: TextStyle(
-                                        color: softBlue.withValues(alpha: 0.9),
-                                        fontWeight: FontWeight.bold,
-                                        fontSize:
-                                            ResponsiveUtils.getSmallFontSize(
-                                                context))),
                               ),
                             ],
                           ),
-                          // Title: "Study Time"
+                          const Spacer(),
                           Text('Study Time',
                               style: TextStyle(
                                   fontSize:

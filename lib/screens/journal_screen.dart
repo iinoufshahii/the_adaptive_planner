@@ -2,6 +2,7 @@
 /// Uses StreamBuilder to listen for real-time journal entries from Firestore.
 /// Displays entries in a grid/list with reading view, edit capability, and delete confirmation.
 library;
+
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -419,8 +420,10 @@ class _JournalScreenState extends State<JournalScreen> {
       },
       child: JournalCard(
         date: entry.date,
-        mood: entry.mood,
-        aiFeedback: entry.aiFeedback,
+        text: entry.text,
+        mood: entry.hasMood ? entry.mood : null,
+        isAnalysing: entry.isAnalysing,
+        aiFeedback: entry.hasMood ? entry.aiFeedback : null,
         actionableSteps: entry.actionableSteps,
         onTap: () => _navigateToReadingView(entry),
       ),
@@ -619,7 +622,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  if (widget.entry.mood != null)
+                                  if (widget.entry.hasMood)
                                     Container(
                                       padding: EdgeInsets.symmetric(
                                         horizontal:
@@ -747,7 +750,8 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                             ResponsiveUtils.getColumnSpacing(context) * 1.5),
 
                     // AI Insights Section
-                    if (widget.entry.aiFeedback != null &&
+                    if (widget.entry.hasMood &&
+                        widget.entry.aiFeedback != null &&
                         widget.entry.aiFeedback!.isNotEmpty)
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

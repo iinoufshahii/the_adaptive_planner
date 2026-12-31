@@ -13,6 +13,7 @@ import '../Service/category_service.dart';
 import '../Service/task_service.dart';
 import '../Theme/App_Theme.dart';
 import '../Widgets/Responsive_widget.dart';
+import '../utils/task_logic.dart';
 import '../Widgets/Card_Widget.dart';
 import 'add_edit_task_screen.dart';
 import 'task_detail_page.dart';
@@ -32,6 +33,18 @@ class _TaskListScreenState extends State<TaskListScreen> {
   String? _selectedCategory;
   late TaskCompletionFilter _filter;
   final CategoryService _categoryService = CategoryService();
+
+  /// Kept for the life of the screen, so typing in the search box doesn't
+  /// reload the list
+  late final Stream<List<Task>> _tasks = widget.taskService.getTasks();
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -79,91 +92,113 @@ class _TaskListScreenState extends State<TaskListScreen> {
                 constraints: BoxConstraints(
                   maxWidth: isWeb ? 1200 : double.infinity,
                 ),
-                child: StreamBuilder<List<Task>>(
-                  stream: widget.taskService.getTasks(),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (snapshot.hasError) {
-                      return Center(child: Text('Error: ${snapshot.error}'));
-                    }
-                    var tasks = snapshot.data ?? [];
-                    if (_selectedCategory != null) {
-                      tasks = tasks
-                          .where((t) => t.category == _selectedCategory)
-                          .toList();
-                    }
-                    if (_filter == TaskCompletionFilter.Incomplete) {
-                      tasks = tasks.where((t) => !t.isCompleted).toList();
-                    } else if (_filter == TaskCompletionFilter.Completed) {
-                      tasks = tasks.where((t) => t.isCompleted).toList();
-                    } else if (_filter == TaskCompletionFilter.Overdue) {
-                      final now = DateTime.now();
-                      tasks = tasks
-                          .where(
-                              (t) => !t.isCompleted && t.deadline.isBefore(now))
-                          .toList();
-                    } else if (_filter == TaskCompletionFilter.DueToday) {
-                      final now = DateTime.now();
-                      final todayMidnight =
-                          DateTime(now.year, now.month, now.day);
-                      final tomorrowMidnight =
-                          todayMidnight.add(const Duration(days: 1));
-                      tasks = tasks
-                          .where((t) =>
-                              !t.isCompleted &&
-                              !t.deadline.isBefore(todayMidnight) &&
-                              t.deadline.isBefore(tomorrowMidnight))
-                          .toList();
-                    }
-                    tasks.sort((a, b) {
-                      if (a.isCompleted != b.isCompleted) {
-                        return a.isCompleted ? 1 : -1;
-                      }
-                      return a.deadline.compareTo(b.deadline);
-                    });
-                    if (tasks.isEmpty) {
-                      final msg = (_selectedCategory != null ||
-                              _filter != TaskCompletionFilter.All)
-                          ? 'No tasks match your current filters.'
-                          : 'No tasks yet. Tap + to add your first task.';
-                      return Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.inbox_rounded,
-                                size: 64,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .primary
-                                    .withOpacity(0.55)),
-                            const SizedBox(height: 12),
-                            Text(
-                              msg,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontSize: 18,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withOpacity(0.8)),
-                            )
+                child: Column(children: [
+                  _buildSearchField(),
+                  Expanded(
+                    child: StreamBuilder<List<Task>>(
+                      stream: _tasks,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Center(
+                              child: CircularProgressIndicator());
+                        }
+                        if (snapshot.hasError) {
+                          return Center(
+                              child: Text('Error: ${snapshot.error}'));
+                        }
+                        var tasks = searchTasks([...?snapshot.data], _query);
+                        if (_selectedCategory != null) {
+                          tasks = tasks
+                              .where((t) =>
+                                  sameCategory(t.category, _selectedCategory!))
+                              .toList();
+                        }
+                        if (_filter == TaskCompletionFilter.Incomplete) {
+                          tasks = tasks.where((t) => !t.isCompleted).toList();
+                        } else if (_filter == TaskCompletionFilter.Completed) {
+                          tasks = tasks.where((t) => t.isCompleted).toList();
+                        } else if (_filter == TaskCompletionFilter.Overdue) {
+                          final now = DateTime.now();
+                          tasks = tasks
+                              .where((t) =>
+                                  !t.isCompleted && t.deadline.isBefore(now))
+                              .toList();
+                        } else if (_filter == TaskCompletionFilter.DueToday) {
+                          final now = DateTime.now();
+                          final todayMidnight =
+                              DateTime(now.year, now.month, now.day);
+                          final tomorrowMidnight =
+                              todayMidnight.add(const Duration(days: 1));
+                          tasks = tasks
+                              .where((t) =>
+                                  !t.isCompleted &&
+                                  !t.deadline.isBefore(todayMidnight) &&
+                                  t.deadline.isBefore(tomorrowMidnight))
+                              .toList();
+                        }
+                        tasks.sort((a, b) {
+                          if (a.isCompleted != b.isCompleted) {
+                            return a.isCompleted ? 1 : -1;
+                          }
+                          return a.deadline.compareTo(b.deadline);
+                        });
+                        if (tasks.isEmpty) {
+                          final msg = (_query.trim().isNotEmpty ||
+                                  _selectedCategory != null ||
+                                  _filter != TaskCompletionFilter.All)
+                              ? 'No tasks match your search or filters.'
+                              : 'No tasks yet. Tap + to add your first task.';
+                          return Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.inbox_rounded,
+                                    size: 64,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary
+                                        .withOpacity(0.55)),
+                                const SizedBox(height: 12),
+                                Text(
+                                  msg,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                      fontSize: 18,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withOpacity(0.8)),
+                                )
+                              ],
+                            ),
+                          );
+                        }
+                        final groups = groupTasks(tasks, DateTime.now());
+                        final rows = <Object>[
+                          for (final g in groups.entries) ...[
+                            if (groups.length > 1) g.key,
+                            ...g.value,
                           ],
-                        ),
-                      );
-                    }
-                    return RepaintBoundary(
-                      child: ListView.builder(
-                        padding: EdgeInsets.all(
-                            ResponsiveUtils.getDefaultPadding(context)
-                                .toDouble()),
-                        itemCount: tasks.length,
-                        itemBuilder: (c, i) => _dismissible(tasks[i]),
-                      ),
-                    );
-                  },
-                ),
+                        ];
+                        return RepaintBoundary(
+                          child: ListView.builder(
+                            padding: EdgeInsets.all(
+                                ResponsiveUtils.getDefaultPadding(context)
+                                    .toDouble()),
+                            itemCount: rows.length,
+                            itemBuilder: (c, i) {
+                              final row = rows[i];
+                              return row is TaskGroup
+                                  ? _groupHeader(row, groups[row]!.length)
+                                  : _dismissible(row as Task);
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ]),
               ),
             ),
       floatingActionButton: user == null
@@ -267,7 +302,9 @@ class _TaskListScreenState extends State<TaskListScreen> {
                           border: Border.all(color: Colors.grey.shade300),
                         ),
                         child: DropdownButton<String?>(
-                          value: _selectedCategory,
+                          value: categories.contains(_selectedCategory)
+                              ? _selectedCategory
+                              : null,
                           hint: const Text('All Categories'),
                           isExpanded: true,
                           underline: const SizedBox(),
@@ -313,6 +350,53 @@ class _TaskListScreenState extends State<TaskListScreen> {
     );
   }
 
+  Widget _buildSearchField() {
+    final theme = Theme.of(context);
+    final padding = ResponsiveUtils.getDefaultPadding(context).toDouble();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(padding, 4, padding, 0),
+      child: TextField(
+        controller: _searchController,
+        textInputAction: TextInputAction.search,
+        onChanged: (value) => setState(() => _query = value),
+        decoration: InputDecoration(
+          hintText: 'Search tasks',
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: _query.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear search',
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() => _query = '');
+                  },
+                ),
+          fillColor: theme.cardTheme.color,
+          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        ),
+      ),
+    );
+  }
+
+  Widget _groupHeader(TaskGroup group, int count) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+      child: Text(
+        '${group.label} ($count)',
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.bold,
+          color: group == TaskGroup.overdue
+              ? (theme.brightness == Brightness.dark
+                  ? Colors.red.shade300
+                  : Colors.red.shade700)
+              : theme.colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+
   Widget _dismissible(Task task) => Padding(
         padding: EdgeInsets.symmetric(
           horizontal: 0,
@@ -351,8 +435,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
             if (direction == DismissDirection.startToEnd) {
               // Left swipe - toggle complete without dismissing
               try {
-                await widget.taskService
-                    .updateTask(task.copyWith(isCompleted: !task.isCompleted));
+                await widget.taskService.setCompleted(task, !task.isCompleted);
                 if (!mounted) return false;
                 await showFloatingBottomDialog(
                   context,
@@ -422,6 +505,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
       energy: task.requiredEnergy.name,
       category: task.category,
       isCompleted: task.isCompleted,
+      repeatLabel: task.repeat == TaskRepeat.none ? null : task.repeat.label,
       subtasks: task.subtasks
           .map((s) => {
                 'id': s.id,
@@ -431,7 +515,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
           .toList(),
       onCheckChange: (v) async {
         if (v != null) {
-          await widget.taskService.updateTask(task.copyWith(isCompleted: v));
+          await widget.taskService.setCompleted(task, v);
         }
       },
       onSubtaskCheckChange: (subtaskId, isCompleted) async {

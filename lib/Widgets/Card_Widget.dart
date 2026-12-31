@@ -1,6 +1,7 @@
 /// Reusable card widgets for consistent UI design across the app.
 /// Contains modular, theme-aware card components for journal entries, tasks, and other content.
 library;
+
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -591,7 +592,11 @@ class MoodBadge extends StatelessWidget {
 /// Fully responsive and theme-aware for dark/light modes.
 class JournalCard extends StatelessWidget {
   final DateTime date;
+  final String text;
   final String? mood;
+
+  /// Shows a small spinner in place of the mood
+  final bool isAnalysing;
   final String? aiFeedback;
   final List<String>? actionableSteps;
   final VoidCallback? onTap;
@@ -600,6 +605,8 @@ class JournalCard extends StatelessWidget {
   const JournalCard({
     super.key,
     required this.date,
+    required this.text,
+    this.isAnalysing = false,
     this.mood,
     this.aiFeedback,
     this.actionableSteps,
@@ -692,7 +699,7 @@ class JournalCard extends StatelessWidget {
                         MoodBadge(
                             mood: mood!,
                             fontSize: ResponsiveUtils.getSmallFontSize(context))
-                      else
+                      else if (isAnalysing)
                         SizedBox(
                           width: 20,
                           height: 20,
@@ -706,6 +713,24 @@ class JournalCard extends StatelessWidget {
                   ),
                 ),
                 // AI Suggestions expansion section
+                if (text.trim().isNotEmpty)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(defaultPadding * 0.6, 0,
+                        defaultPadding * 0.6, defaultPadding * 0.6),
+                    child: Text(
+                      text.trim().split('\n').first,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: ResponsiveUtils.getSmallFontSize(context),
+                        height: 1.4,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.75),
+                      ),
+                    ),
+                  ),
                 if (aiFeedback != null ||
                     (actionableSteps?.isNotEmpty ?? false))
                   Theme(
@@ -908,6 +933,9 @@ class TaskCard extends StatefulWidget {
   final String energy; // 'high', 'medium', 'low' or similar
   final String category;
   final bool isCompleted;
+
+  /// Shown next to the date for repeating tasks, such as 'Every day'
+  final String? repeatLabel;
   final List<Map<String, dynamic>>?
       subtasks; // List of subtasks with id, title, isCompleted
   final Function(bool? value)? onCheckChange;
@@ -923,6 +951,7 @@ class TaskCard extends StatefulWidget {
     required this.energy,
     required this.category,
     required this.isCompleted,
+    this.repeatLabel,
     this.subtasks,
     this.onCheckChange,
     this.onSubtaskCheckChange,
@@ -994,6 +1023,9 @@ class _TaskCardState extends State<TaskCard> {
     final smallFontSize = ResponsiveUtils.getSmallFontSize(context);
     final priorityEmotion = _priorityToEmotion(widget.priority);
     final energyEmotion = _energyToEmotion(widget.energy);
+    final isOverdue =
+        !widget.isCompleted && widget.deadline.isBefore(DateTime.now());
+    final overdueColor = isDark ? Colors.red.shade300 : Colors.red.shade700;
 
     return GestureDetector(
       onTap: widget.onTap,
@@ -1082,21 +1114,34 @@ class _TaskCardState extends State<TaskCard> {
                   // Deadline
                   Row(
                     children: [
-                      Icon(Icons.calendar_today_outlined,
+                      Icon(
+                          isOverdue
+                              ? Icons.warning_amber_rounded
+                              : Icons.calendar_today_outlined,
                           size: smallFontSize * 1.2,
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.6)
-                              : Colors.grey.shade600),
+                          color: isOverdue
+                              ? overdueColor
+                              : isDark
+                                  ? Colors.white.withValues(alpha: 0.6)
+                                  : Colors.grey.shade600),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          DateFormat('MMM dd, hh:mm a').format(widget.deadline),
+                          [
+                            if (isOverdue) 'Overdue',
+                            DateFormat('MMM dd, hh:mm a')
+                                .format(widget.deadline),
+                            if (widget.repeatLabel != null) widget.repeatLabel!,
+                          ].join(' • '),
                           style: TextStyle(
                               fontSize: smallFontSize * 0.85,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.7)),
+                              fontWeight: isOverdue ? FontWeight.w700 : null,
+                              color: isOverdue
+                                  ? overdueColor
+                                  : Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.7)),
                         ),
                       ),
                     ],
@@ -1133,7 +1178,7 @@ class _TaskCardState extends State<TaskCard> {
                           ],
                         ),
                         child: Text(
-                          priorityEmotion,
+                          '$priorityEmotion priority',
                           style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
@@ -1166,7 +1211,7 @@ class _TaskCardState extends State<TaskCard> {
                           ],
                         ),
                         child: Text(
-                          energyEmotion,
+                          '$energyEmotion energy',
                           style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
@@ -1245,7 +1290,7 @@ class _TaskCardState extends State<TaskCard> {
                               widget.subtasks!.every((s) =>
                                       (s['isCompleted'] as bool? ?? false))
                                   ? '✓ All Done'
-                                  : 'Subtasks (${widget.subtasks!.where((s) => !(s['isCompleted'] as bool? ?? false)).length}/${widget.subtasks!.length})',
+                                  : 'Subtasks (${widget.subtasks!.where((s) => s['isCompleted'] as bool? ?? false).length}/${widget.subtasks!.length} done)',
                               style: TextStyle(
                                 fontSize: smallFontSize * 0.9,
                                 fontWeight: FontWeight.w600,

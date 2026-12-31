@@ -2,10 +2,12 @@
 /// Shows weekly productivity trends, best times/days for work, sentiment streak,
 /// and overall task completion progress. Uses caching to prevent unnecessary rebuilds.
 library;
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../models/journal_entry.dart';
 import '../models/task.dart';
@@ -137,16 +139,15 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       final averageJournalSentiment =
           _calculateAverageSentiment(journals); // 0.0 to 1.0
 
-      final completedTasks = tasksSnapshot.docs.map((doc) {
-        final data = doc.data();
-        final task = Task.fromFirestore(data, doc.id);
-        // Use current time as completion time since we don't have completedAt
-        // In a real implementation, you'd want to add a completedAt field
-        final completedAt = DateTime.now();
-
+      // Tasks completed before the time was recorded can't say when someone
+      // works best, so they are left out.
+      final completedTasks = tasksSnapshot.docs
+          .map((doc) => Task.fromFirestore(doc.data(), doc.id))
+          .where((task) => task.completedAt != null)
+          .map((task) {
         return CompletedTask(
           taskId: task.id!,
-          completedAt: completedAt,
+          completedAt: task.completedAt!,
           taskEnergyRequirement: task.requiredEnergy == TaskEnergyLevel.high
               ? 3.0
               : task.requiredEnergy == TaskEnergyLevel.medium
@@ -231,7 +232,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   SizedBox(height: padding * 0.75),
                   _buildMoodSentimentChart(context),
                   SizedBox(height: padding),
-                  _buildSectionTitle(context, 'Journal Sentiment Streak'),
+                  _buildSectionTitle(context, 'Mood Check-in Streak'),
                   SizedBox(height: padding * 0.75),
                   FutureBuilder<int>(
                     future: _sentimentStreakFuture,
@@ -312,10 +313,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           final ts = data['start'];
           if (ts is Timestamp) {
             final dt = ts.toDate();
-            final dayIndex = dt
-                .difference(
-                    DateTime(weekStart.year, weekStart.month, weekStart.day))
-                .inDays;
+            final dayIndex = dt.weekday - 1; // The query covers this week
             if (dayIndex >= 0 && dayIndex < 7) {
               final mins = (data['durationMinutes'] as num?)?.toInt() ?? 0;
               dailyMinutes[dayIndex] += mins;
@@ -324,10 +322,19 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         }
         // Convert to hours (double)
         final dailyHours = dailyMinutes.map((m) => m / 60.0).toList();
-        final maxY =
-            (dailyHours.reduce((a, b) => a > b ? a : b) + 0.5).clamp(1, 24);
+        final mostHours = dailyHours.reduce((a, b) => a > b ? a : b);
+        final interval = mostHours <= 2
+            ? 0.5
+            : mostHours <= 4
+                ? 1.0
+                : mostHours <= 8
+                    ? 2.0
+                    : 4.0;
+        final maxY = ((mostHours / interval).floor() + 1) * interval;
         final spots = <FlSpot>[
-          for (int i = 0; i < 7; i++) FlSpot(i.toDouble(), dailyHours[i])
+          // Days that haven't happened yet are left empty, not drawn as zero
+          for (int i = 0; i < now.weekday; i++)
+            FlSpot(i.toDouble(), dailyHours[i])
         ];
         const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
         final theme = Theme.of(context);
@@ -356,11 +363,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   minX: 0,
                   maxX: 6,
                   minY: 0,
-                  maxY: maxY.toDouble(),
-                  gridData: FlGridData(
-                      show: true,
-                      horizontalInterval:
-                          (maxY / 4).clamp(0.5, double.infinity)),
+                  maxY: maxY,
+                  gridData:
+                      FlGridData(show: true, horizontalInterval: interval),
                   borderData: FlBorderData(show: false),
                   titlesData: FlTitlesData(
                     topTitles: const AxisTitles(
@@ -370,17 +375,25 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
-                        getTitlesWidget: (value, meta) => Text(
-                          labels[value.toInt()],
-                          style: theme.textTheme.bodySmall,
+                        interval: 1,
+                        getTitlesWidget: (value, meta) => Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            labels[value.toInt()],
+                            style: theme.textTheme.bodySmall,
+                          ),
                         ),
                       ),
                     ),
                     leftTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
+                        interval: interval,
+                        reservedSize: 36,
                         getTitlesWidget: (value, meta) => Text(
-                          value.toStringAsFixed(1),
+                          interval < 1
+                              ? '${value.toStringAsFixed(1)}h'
+                              : '${value.toInt()}h',
                           style: theme.textTheme.bodySmall,
                         ),
                       ),
@@ -390,6 +403,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     LineChartBarData(
                       spots: spots,
                       isCurved: true,
+                      preventCurveOverShooting: true,
                       color: lineColor,
                       barWidth: 3,
                       dotData: FlDotData(show: true),
@@ -436,7 +450,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Sentiment Streak',
+                    'Days in a row',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontSize: ResponsiveUtils.getBodyFontSize(context),
                       fontWeight: FontWeight.w600,
@@ -444,7 +458,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   ),
                   SizedBox(height: cardPadding * 0.25),
                   Text(
-                    '$sentimentStreak days',
+                    '$sentimentStreak ${sentimentStreak == 1 ? 'day' : 'days'}',
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontSize: isWeb ? 28 : 24,
                       fontWeight: FontWeight.bold,
@@ -617,6 +631,13 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
                 // Process mood data (reverse to show chronologically)
                 final moodList = moodDocs.reversed.toList();
+                String moodDate(QueryDocumentSnapshot doc) {
+                  final date = (doc.data() as Map<String, dynamic>)['date'];
+                  return date is Timestamp
+                      ? DateFormat('d MMM').format(date.toDate())
+                      : '';
+                }
+
                 final spots = <FlSpot>[];
                 for (int i = 0; i < moodList.length; i++) {
                   final data = moodList[i].data() as Map<String, dynamic>;
@@ -633,6 +654,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       .limit(10)
                       .get(),
                   builder: (context, journalSnapshot) {
+                    bool hasJournalMoods = false;
                     double journalSentiment = 0.5; // neutral default
 
                     if (journalSnapshot.hasData) {
@@ -640,6 +662,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           .map((doc) => JournalEntry.fromMap(
                               doc.data() as Map<String, dynamic>, doc.id))
                           .toList();
+                      hasJournalMoods = journals.any((j) => j.hasMood);
                       journalSentiment = _calculateAverageSentiment(journals);
                     }
 
@@ -658,7 +681,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           child: LineChart(
                             LineChartData(
                               minX: 0,
-                              maxX: (moodList.length - 1).toDouble(),
+                              maxX: moodList.length > 1
+                                  ? (moodList.length - 1).toDouble()
+                                  : 1,
                               minY: 0.5,
                               maxY: 6.5,
                               gridData: FlGridData(
@@ -685,13 +710,18 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 bottomTitles: AxisTitles(
                                   sideTitles: SideTitles(
                                     showTitles: true,
+                                    reservedSize: 28,
+                                    interval:
+                                        (moodList.length / 5).ceilToDouble(),
                                     getTitlesWidget: (value, meta) {
                                       final idx = value.toInt();
-                                      if (idx < 0 || idx >= moodList.length) {
+                                      if (value != idx ||
+                                          idx < 0 ||
+                                          idx >= moodList.length) {
                                         return const Text('');
                                       }
                                       return Text(
-                                        '${idx + 1}',
+                                        moodDate(moodList[idx]),
                                         style: theme.textTheme.labelSmall,
                                       );
                                     },
@@ -711,7 +741,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                         '😊'
                                       ];
                                       final idx = value.toInt();
-                                      if (idx < 0 || idx >= labels.length) {
+                                      if (value != idx ||
+                                          idx < 0 ||
+                                          idx >= labels.length) {
                                         return const Text('');
                                       }
                                       return Text(
@@ -726,6 +758,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 LineChartBarData(
                                   spots: spots,
                                   isCurved: true,
+                                  preventCurveOverShooting: true,
                                   color: lineColor,
                                   barWidth: 3,
                                   dotData: FlDotData(show: true),
@@ -738,95 +771,98 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             ),
                           ),
                         ),
-                        SizedBox(height: cardPadding),
+                        if (hasJournalMoods) SizedBox(height: cardPadding),
                         // Journal Sentiment Card
-                        Container(
-                          width: double.infinity,
-                          padding: EdgeInsets.all(cardPadding * 0.8),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                sentimentColor.withValues(alpha: 0.1),
-                                sentimentColor.withValues(alpha: 0.05),
-                              ],
-                            ),
-                            border: Border.all(
-                              color: sentimentColor.withValues(alpha: 0.3),
-                            ),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    journalSentiment > 0.6
-                                        ? Icons.sentiment_very_satisfied
-                                        : journalSentiment > 0.4
-                                            ? Icons.sentiment_satisfied
-                                            : Icons.sentiment_dissatisfied,
-                                    color: sentimentColor,
-                                    size: ResponsiveUtils.getIconSize(context) *
-                                        0.7,
-                                  ),
-                                  SizedBox(width: cardPadding * 0.5),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Journal Sentiment',
-                                          style: theme.textTheme.labelLarge
-                                              ?.copyWith(
-                                            color: sentimentColor,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        SizedBox(height: cardPadding * 0.25),
-                                        ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(4),
-                                          child: LinearProgressIndicator(
-                                            minHeight: 8,
-                                            value: journalSentiment,
-                                            backgroundColor: Colors.grey
-                                                .withValues(alpha: 0.2),
-                                            valueColor:
-                                                AlwaysStoppedAnimation<Color>(
-                                              sentimentColor,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  SizedBox(width: cardPadding * 0.5),
-                                  Text(
-                                    '${(journalSentiment * 100).toStringAsFixed(0)}%',
-                                    style:
-                                        theme.textTheme.titleMedium?.copyWith(
-                                      color: sentimentColor,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
+                        if (hasJournalMoods)
+                          Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.all(cardPadding * 0.8),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  sentimentColor.withValues(alpha: 0.1),
+                                  sentimentColor.withValues(alpha: 0.05),
                                 ],
                               ),
-                              SizedBox(height: cardPadding * 0.5),
-                              Text(
-                                journalSentiment > 0.6
-                                    ? 'Very Positive - Great journal entries!'
-                                    : journalSentiment > 0.4
-                                        ? 'Neutral - Mixed sentiments in entries'
-                                        : 'Needs Support - Consider self-care',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: sentimentColor.withValues(alpha: 0.8),
-                                ),
+                              border: Border.all(
+                                color: sentimentColor.withValues(alpha: 0.3),
                               ),
-                            ],
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      journalSentiment > 0.6
+                                          ? Icons.sentiment_very_satisfied
+                                          : journalSentiment > 0.4
+                                              ? Icons.sentiment_satisfied
+                                              : Icons.sentiment_dissatisfied,
+                                      color: sentimentColor,
+                                      size:
+                                          ResponsiveUtils.getIconSize(context) *
+                                              0.7,
+                                    ),
+                                    SizedBox(width: cardPadding * 0.5),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Journal Sentiment',
+                                            style: theme.textTheme.labelLarge
+                                                ?.copyWith(
+                                              color: sentimentColor,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          SizedBox(height: cardPadding * 0.25),
+                                          ClipRRect(
+                                            borderRadius:
+                                                BorderRadius.circular(4),
+                                            child: LinearProgressIndicator(
+                                              minHeight: 8,
+                                              value: journalSentiment,
+                                              backgroundColor: Colors.grey
+                                                  .withValues(alpha: 0.2),
+                                              valueColor:
+                                                  AlwaysStoppedAnimation<Color>(
+                                                sentimentColor,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    SizedBox(width: cardPadding * 0.5),
+                                    Text(
+                                      '${(journalSentiment * 100).toStringAsFixed(0)}%',
+                                      style:
+                                          theme.textTheme.titleMedium?.copyWith(
+                                        color: sentimentColor,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(height: cardPadding * 0.5),
+                                Text(
+                                  journalSentiment > 0.6
+                                      ? 'Very Positive - Great journal entries!'
+                                      : journalSentiment > 0.4
+                                          ? 'Neutral - Mixed sentiments in entries'
+                                          : 'Needs Support - Consider self-care',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color:
+                                        sentimentColor.withValues(alpha: 0.8),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
                       ],
                     );
                   },
@@ -924,14 +960,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                         ? 0.0001
                                         : remaining.toDouble(),
                                     title: '',
-                                    radius: outerRadius,
+                                    radius: outerRadius - holeRadius,
                                   ),
                                   if (completed > 0)
                                     PieChartSectionData(
                                       color: completedColor,
                                       value: completed.toDouble(),
                                       title: '',
-                                      radius: outerRadius,
+                                      radius: outerRadius - holeRadius,
                                     ),
                                 ],
                               ),
@@ -1040,14 +1076,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                       ? 0.0001
                                       : remaining.toDouble(),
                                   title: '',
-                                  radius: outerRadius,
+                                  radius: outerRadius - holeRadius,
                                 ),
                                 if (completed > 0)
                                   PieChartSectionData(
                                     color: completedColor,
                                     value: completed.toDouble(),
                                     title: '',
-                                    radius: outerRadius,
+                                    radius: outerRadius - holeRadius,
                                   ),
                               ],
                             ),

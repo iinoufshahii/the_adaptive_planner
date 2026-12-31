@@ -14,6 +14,7 @@ library;
 import '../models/journal_entry.dart';
 import '../models/mood_check_in.dart';
 import '../models/task.dart';
+import '../utils/task_logic.dart';
 
 /// Service for intelligent task prioritization based on multiple factors.
 ///
@@ -55,15 +56,16 @@ class TaskPrioritizationService {
     DateTime? lastMoodUpdate, {
     DateTime? now,
   }) {
-
     // Create a copy to avoid modifying the original list
     final at = now ?? DateTime.now();
     final prioritizedTasks = List<Task>.from(tasks);
 
     // Sort by calculated priority score (descending)
     prioritizedTasks.sort((a, b) {
-      final scoreA = _calculateTaskScore(a, currentMood, currentEnergyLevel, at);
-      final scoreB = _calculateTaskScore(b, currentMood, currentEnergyLevel, at);
+      final scoreA =
+          _calculateTaskScore(a, currentMood, currentEnergyLevel, at);
+      final scoreB =
+          _calculateTaskScore(b, currentMood, currentEnergyLevel, at);
       final byScore = scoreB.compareTo(scoreA); // Higher score first
       return byScore != 0 ? byScore : a.deadline.compareTo(b.deadline);
     });
@@ -127,11 +129,7 @@ class TaskPrioritizationService {
   static double _calculateDeadlineScore(DateTime deadline, DateTime now) {
     if (deadline.isBefore(now)) return 1.0; // Overdue
 
-    // Count calendar days, so "tomorrow" isn't "today" just because it is
-    // less than 24 hours away. UTC keeps clock changes out of the sum.
-    final days = DateTime.utc(deadline.year, deadline.month, deadline.day)
-        .difference(DateTime.utc(now.year, now.month, now.day))
-        .inDays;
+    final days = calendarDaysUntil(deadline, now);
     if (days == 0) return 0.95; // Due later today
     if (days <= 3) return 0.8; // Due soon
     if (days <= 7) return 0.5; // Due this week
@@ -266,9 +264,8 @@ class TaskPrioritizationService {
 
     // Find latest journal entry with mood
     if (recentEntries.isNotEmpty) {
-      final entriesWithMood = recentEntries
-          .where((entry) => entry.mood != null && entry.mood!.isNotEmpty)
-          .toList();
+      final entriesWithMood =
+          recentEntries.where((entry) => entry.hasMood).toList();
 
       if (entriesWithMood.isNotEmpty) {
         entriesWithMood.sort((a, b) => b.date.compareTo(a.date));

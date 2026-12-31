@@ -98,7 +98,9 @@ void main() {
       final done = task(
         repeat: TaskRepeat.weekly,
         deadline: DateTime(2026, 5, 13, 18),
-        subtasks: [Subtask(id: 's', title: 'Step', isCompleted: true, order: 0)],
+        subtasks: [
+          Subtask(id: 's', title: 'Step', isCompleted: true, order: 0)
+        ],
       ).withCompletion(true, now);
       final next = done.nextOccurrence(now)!;
       expect(next.id, isNull);
@@ -159,6 +161,19 @@ void main() {
         task(title: 'late', deadline: DateTime(2026, 5, 10)),
       ], now);
       expect(groups.keys, [TaskGroup.overdue, TaskGroup.upcoming]);
+    });
+  });
+
+  group('due label', () {
+    test('counts calendar days, not blocks of 24 hours', () {
+      expect(dueLabel(DateTime(2026, 5, 13, 22), now), 'Today, 10:00 PM');
+      expect(dueLabel(DateTime(2026, 5, 14, 8), now), 'Tomorrow, 8:00 AM');
+      expect(dueLabel(DateTime(2026, 5, 16, 8), now), 'In 3 days, May 16');
+    });
+
+    test('an overdue task shows when it was due', () {
+      expect(
+          dueLabel(DateTime(2026, 5, 12, 17), now), 'Overdue, May 12 5:00 PM');
     });
   });
 
