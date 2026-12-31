@@ -6,13 +6,17 @@ import '../models/task.dart';
 
 class TaskBreakdownService {
   static const String _apiKey =
-      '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';
+      String.fromEnvironment('OPENROUTER_API_KEY');
 
   /// Break down a complex task into smaller, manageable subtasks using AI
   static Future<List<String>> breakdownTask(String taskTitle,
       String? taskDescription, TaskPriority priority, DateTime deadline) async {
     print('=== Task Breakdown Service ===');
-    print('Breaking down task: $taskTitle');
+
+    // Without a key the request can only fail, so do not send the task.
+    if (_apiKey.isEmpty) {
+      return _generateFallbackSubtasks(taskTitle, taskDescription);
+    }
 
     try {
       // Construct detailed prompt for AI
@@ -106,10 +110,8 @@ Example format:
     if (response.statusCode == 200) {
       final responseData = jsonDecode(response.body);
       final content = responseData['choices'][0]['message']['content'];
-      print('AI Response: $content');
       return content;
     } else {
-      print('API Error: ${response.body}');
       throw Exception(
           'OpenRouter API failed with status ${response.statusCode}');
     }
@@ -144,7 +146,6 @@ Example format:
       return subtasks;
     } catch (e) {
       print('=== Parse Error: $e ===');
-      print('Raw response was: $aiResponse');
 
       // Try to extract subtasks from plain text response
       return _extractSubtasksFromText(aiResponse);

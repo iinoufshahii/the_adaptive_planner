@@ -21,7 +21,8 @@ import 'package:http/http.dart' as http;
 /// mood detection, and actionable feedback for journal entries.
 class AiService {
   /// OpenRouter API key for authentication
-  static const String _apiKey = 'INSERT API KEY';
+  static const String _apiKey =
+      String.fromEnvironment('OPENROUTER_API_KEY');
 
   /// Static flag to track if service is initialized
   static bool _isInitialized = false;
@@ -78,6 +79,17 @@ class AiService {
     debugPrint('=== AI Service: Starting analysis ===');
     debugPrint('Text to analyze: ${text.length} characters');
 
+    // Without a key the request can only fail, so do not send the
+    // journal text to the AI provider.
+    if (!isApiKeyConfigured()) {
+      debugPrint('=== AI Service: No API key, skipping analysis ===');
+      return {
+        'mood': 'Error',
+        'feedback': 'AI analysis is not set up in this version of the app.',
+        'actionableSteps': <String>[],
+      };
+    }
+
     // Try HTTP method first (more reliable)
     try {
       debugPrint('=== AI Service: Using direct HTTP method ===');
@@ -125,13 +137,11 @@ class AiService {
 
       // Extract JSON content from response
       final content = response.choices.first.message.content?.first.text;
-      debugPrint('Raw AI response content: "$content"');
 
       if (content != null && content.isNotEmpty) {
         try {
           // Parse JSON from AI response
           final jsonResponse = jsonDecode(content);
-          debugPrint('Parsed JSON response: $jsonResponse');
 
           return {
             'mood': jsonResponse['mood'] as String? ?? 'Neutral',
@@ -239,7 +249,6 @@ class AiService {
         }
       } else {
         debugPrint('HTTP request failed: ${response.statusCode}');
-        debugPrint('Response: ${response.body}');
       }
     } catch (e) {
       debugPrint('HTTP request error: $e');
@@ -262,7 +271,6 @@ class AiService {
     debugPrint('=== AI Service: Testing connection ===');
     try {
       final testResult = await analyzeJournalEntry('I feel happy today!');
-      debugPrint('Test result: $testResult');
       return testResult['mood'] != 'Error';
     } catch (e) {
       debugPrint('Connection test failed: $e');
