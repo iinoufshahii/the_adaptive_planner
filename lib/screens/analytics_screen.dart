@@ -9,6 +9,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../models/focus_session.dart';
 import '../models/journal_entry.dart';
 import '../models/task.dart';
 import '../Service/mood_service.dart';
@@ -101,70 +102,38 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     return totalSentiment / entries.length;
   }
 
-  /// Loads productivity patterns from completed tasks.
-  ///
-  /// Analyzes completed tasks and calculates best times/days for productivity.
+  /// Works out the best day and time from finished tasks and focus sessions.
   Future<ProductivityResult?> _loadProductivityPatterns() async {
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return null;
+      final db = FirebaseFirestore.instance;
+      final since = ProductivityAnalysisService.historyStart(DateTime.now());
 
-      // Get completed tasks - use cache to prevent constant Firestore reads
-      final tasksSnapshot = await FirebaseFirestore.instance
-          .collection('tasks')
-          .where('userId', isEqualTo: user.uid)
-          .where('isCompleted', isEqualTo: true)
-          .get();
+      final results = await Future.wait([
+        db
+            .collection('tasks')
+            .where('userId', isEqualTo: user.uid)
+            .where('isCompleted', isEqualTo: true)
+            .get(),
+        db
+            .collection('focusSessions')
+            .where('userId', isEqualTo: user.uid)
+            .where('start', isGreaterThanOrEqualTo: Timestamp.fromDate(since))
+            .orderBy('start')
+            .get(),
+      ]);
 
-      // Fetch latest mood and journal sentiment once
-      final latestMoodSnapshot = await FirebaseFirestore.instance
-          .collection('moodCheckIns')
-          .where('userId', isEqualTo: user.uid)
-          .orderBy('date', descending: true)
-          .limit(1)
-          .get();
-      final latestMood = latestMoodSnapshot.docs.isNotEmpty
-          ? latestMoodSnapshot.docs.first.data()['mood'] as String
-          : 'neutral';
-
-      final journalsSnapshot = await FirebaseFirestore.instance
-          .collection('journals')
-          .where('userId', isEqualTo: user.uid)
-          .orderBy('date', descending: true)
-          .limit(10)
-          .get();
-      final journals = journalsSnapshot.docs
-          .map((doc) => JournalEntry.fromMap(doc.data(), doc.id))
-          .toList();
-      final averageJournalSentiment =
-          _calculateAverageSentiment(journals); // 0.0 to 1.0
-
-      // Tasks completed before the time was recorded can't say when someone
-      // works best, so they are left out.
-      final completedTasks = tasksSnapshot.docs
-          .map((doc) => Task.fromFirestore(doc.data(), doc.id))
-          .where((task) => task.completedAt != null)
-          .map((task) {
-        return CompletedTask(
-          taskId: task.id!,
-          completedAt: task.completedAt!,
-          taskEnergyRequirement: task.requiredEnergy == TaskEnergyLevel.high
-              ? 3.0
-              : task.requiredEnergy == TaskEnergyLevel.medium
-                  ? 2.0
-                  : 1.0,
-          taskDifficulty: task.priority == TaskPriority.high
-              ? 3.0
-              : task.priority == TaskPriority.medium
-                  ? 2.0
-                  : 1.0,
-          mood: latestMood,
-          journalSentiment: averageJournalSentiment,
-        );
-      }).toList();
-
-      final analysisService = ProductivityAnalysisService();
-      return analysisService.analyze(completedTasks);
+      return ProductivityAnalysisService().analyze(
+        // Tasks completed before the time was recorded can't say when someone
+        // works best, so they are left out.
+        completedAt: results[0]
+            .docs
+            .map((doc) => Task.fromFirestore(doc.data(), doc.id).completedAt)
+            .nonNulls
+            .toList(),
+        sessions: results[1].docs.map(FocusSession.fromDoc).toList(),
+      );
     } catch (e) {
       debugPrint('Error loading productivity patterns: $e');
       return null;
@@ -485,8 +454,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
     Card cardWidget(
         {required String title,
-        required String value,
+        required WorkPeak? peak,
         required IconData icon}) {
+      final detailStyle = theme.textTheme.bodySmall?.copyWith(
+        fontSize: ResponsiveUtils.getSmallFontSize(context) * 0.9,
+      );
       return Card(
         elevation: 3,
         shape: RoundedRectangleBorder(
@@ -516,7 +488,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               ),
               SizedBox(height: spacing * 0.25),
               Text(
-                value,
+                peak?.label ?? 'Not enough data',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontSize: isWeb
@@ -528,28 +500,56 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   color: theme.colorScheme.primary,
                 ),
               ),
+              if (peak != null) ...[
+                SizedBox(height: spacing * 0.25),
+                if (peak.hours != null)
+                  Text(peak.hours!,
+                      textAlign: TextAlign.center, style: detailStyle),
+                Text(peak.summary,
+                    textAlign: TextAlign.center, style: detailStyle),
+              ],
             ],
           ),
         ),
       );
     }
 
-    // Side by side on all screen sizes
-    return Row(
+    final hasResult = productivityResult.bestDay != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: cardWidget(
-            title: 'Best Day',
-            value: productivityResult.bestDayOfWeek,
-            icon: Icons.calendar_today,
+        // Side by side on all screen sizes
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: cardWidget(
+                  title: 'Best Day',
+                  peak: productivityResult.bestDay,
+                  icon: Icons.calendar_today,
+                ),
+              ),
+              SizedBox(width: spacing),
+              Expanded(
+                child: cardWidget(
+                  title: 'Best Time',
+                  peak: productivityResult.bestTime,
+                  icon: Icons.access_time,
+                ),
+              ),
+            ],
           ),
         ),
-        SizedBox(width: spacing),
-        Expanded(
-          child: cardWidget(
-            title: 'Best Time',
-            value: productivityResult.bestTimeOfDayLabel,
-            icon: Icons.access_time,
+        SizedBox(height: spacing * 0.5),
+        Text(
+          hasResult
+              ? 'When you finished the most tasks and focus time in the last '
+                  '${ProductivityAnalysisService.historyDays} days.'
+              : 'Finish at least ${ProductivityAnalysisService.minimumRecords} '
+                  'tasks or focus sessions to see when you work best.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontSize: ResponsiveUtils.getSmallFontSize(context) * 0.9,
           ),
         ),
       ],

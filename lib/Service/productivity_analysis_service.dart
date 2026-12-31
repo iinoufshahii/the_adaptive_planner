@@ -1,239 +1,145 @@
-// lib/services/productivity_analysis_service.dart
+import '../models/focus_session.dart';
 
-/// Model for completed task data used in productivity analysis
-class CompletedTask {
-  final String taskId;
-  final DateTime completedAt;
-  final double taskEnergyRequirement; // 1=low, 2=medium, 3=high
-  final double taskDifficulty; // Difficulty level (higher = harder)
-  final String mood; // User's mood when completing the task
-  final double journalSentiment; // Journal sentiment (-1 to 1)
+/// The day or part of the day in which someone gets the most done.
+class WorkPeak {
+  /// For example "Tuesday" or "Morning"
+  final String label;
 
-  const CompletedTask({
-    required this.taskId,
-    required this.completedAt,
-    required this.taskEnergyRequirement,
-    required this.taskDifficulty,
-    required this.mood,
-    required this.journalSentiment,
+  /// The hours [label] stands for, for a part of the day
+  final String? hours;
+  final int tasks;
+  final int focusMinutes;
+
+  const WorkPeak({
+    required this.label,
+    this.hours,
+    this.tasks = 0,
+    this.focusMinutes = 0,
   });
+
+  /// The work behind the answer, for example "5 tasks · 2h 5m focus"
+  String get summary {
+    final h = focusMinutes ~/ 60;
+    final m = focusMinutes % 60;
+    return [
+      if (tasks > 0) '$tasks ${tasks == 1 ? 'task' : 'tasks'}',
+      if (focusMinutes > 0)
+        '${[if (h > 0) '${h}h', if (m > 0) '${m}m'].join(' ')} focus',
+    ].join(' · ');
+  }
 }
 
-/// Result of productivity analysis
+/// Best day and time to work. Both are null until there is enough work to
+/// tell.
 class ProductivityResult {
-  final String bestTimeOfDayLabel; // e.g., "Morning", "Evening"
-  final TimeOfDayRange bestTimeRange; // Enum for programmatic use
-  final String bestDayOfWeek; // e.g., "Monday", "Friday"
-  final Map<String, double> timeScores; // Time bucket -> average score
-  final Map<String, double> dayScores; // Day -> average score
+  final WorkPeak? bestDay;
+  final WorkPeak? bestTime;
 
-  const ProductivityResult({
-    required this.bestTimeOfDayLabel,
-    required this.bestTimeRange,
-    required this.bestDayOfWeek,
-    required this.timeScores,
-    required this.dayScores,
-  });
+  const ProductivityResult({this.bestDay, this.bestTime});
 }
 
-/// Enum for time of day ranges
-enum TimeOfDayRange {
-  earlyMorning, // 5-8
-  morning, // 8-11
-  midday, // 11-14
-  afternoon, // 14-17
-  evening, // 17-21
-  night, // 21-24
-  lateNight, // 00-5
-}
-
-/// Service for analyzing productivity patterns from completed tasks
+/// Finds when someone gets the most done, from when they tick off tasks and
+/// run focus sessions.
 class ProductivityAnalysisService {
-  /// Analyze completed tasks to identify productivity patterns
-  ProductivityResult analyze(List<CompletedTask> completedTasks) {
-    if (completedTasks.isEmpty) {
-      return ProductivityResult(
-        bestTimeOfDayLabel: 'No data',
-        bestTimeRange: TimeOfDayRange.evening, // Default
-        bestDayOfWeek: 'No data',
-        timeScores: {},
-        dayScores: {},
-      );
+  /// Older work is left out, so the answer follows a change of routine.
+  static const historyDays = 90;
+
+  /// Fewer finished tasks and sessions than this say nothing about a habit.
+  static const minimumRecords = 3;
+
+  /// Focus time that counts as much as one finished task
+  static const _minutesPerTask = 25;
+
+  static const _days = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+
+  /// Parts of the day, each running from its hour to the next one's
+  static const _parts = [
+    (from: 0, label: 'Late Night', hours: '12–5 am'),
+    (from: 5, label: 'Early Morning', hours: '5–8 am'),
+    (from: 8, label: 'Morning', hours: '8–11 am'),
+    (from: 11, label: 'Midday', hours: '11 am–2 pm'),
+    (from: 14, label: 'Afternoon', hours: '2–5 pm'),
+    (from: 17, label: 'Evening', hours: '5–9 pm'),
+    (from: 21, label: 'Night', hours: '9 pm–12 am'),
+  ];
+
+  /// The start of the history [analyze] looks at
+  static DateTime historyStart(DateTime now) =>
+      DateTime(now.year, now.month, now.day - historyDays);
+
+  ProductivityResult analyze({
+    List<DateTime> completedAt = const [],
+    List<FocusSession> sessions = const [],
+    DateTime? now,
+  }) {
+    final since = historyStart(now ?? DateTime.now());
+    final work = [
+      for (final at in completedAt) (at: at, tasks: 1, minutes: 0),
+      for (final s in sessions)
+        if (s.durationMinutes > 0)
+          (at: s.start, tasks: 0, minutes: s.durationMinutes),
+    ].where((w) => !w.at.isBefore(since)).toList();
+    if (work.length < minimumRecords) return const ProductivityResult();
+
+    final days = List.generate(_days.length, (_) => _Total());
+    final parts = List.generate(_parts.length, (_) => _Total());
+    for (final w in work) {
+      days[w.at.weekday - 1].add(w.at, w.tasks, w.minutes);
+      parts[_parts.lastIndexWhere((p) => p.from <= w.at.hour)]
+          .add(w.at, w.tasks, w.minutes);
     }
 
-    // Initialize buckets
-    final timeBuckets = <String, List<double>>{
-      'Early Morning': [],
-      'Morning': [],
-      'Midday': [],
-      'Afternoon': [],
-      'Evening': [],
-      'Night': [],
-      'Late Night': [],
-    };
-
-    final dayBuckets = <String, List<double>>{
-      'Monday': [],
-      'Tuesday': [],
-      'Wednesday': [],
-      'Thursday': [],
-      'Friday': [],
-      'Saturday': [],
-      'Sunday': [],
-    };
-
-    // Process each completed task
-    for (final task in completedTasks) {
-      final productivityScore = _calculateProductivityScore(task);
-      final timeBucket = _getTimeBucket(task.completedAt);
-      final dayBucket = _getDayBucket(task.completedAt);
-
-      final timeList = timeBuckets[timeBucket];
-      final dayList = dayBuckets[dayBucket];
-
-      if (timeList != null) {
-        timeList.add(productivityScore);
-      }
-      if (dayList != null) {
-        dayList.add(productivityScore);
-      }
-    }
-
-    // Calculate average scores for each bucket
-    final timeScores = <String, double>{};
-    for (final entry in timeBuckets.entries) {
-      if (entry.value.isNotEmpty) {
-        timeScores[entry.key] =
-            entry.value.reduce((a, b) => a + b) / entry.value.length;
-      } else {
-        timeScores[entry.key] = 0.0;
-      }
-    }
-
-    final dayScores = <String, double>{};
-    for (final entry in dayBuckets.entries) {
-      if (entry.value.isNotEmpty) {
-        dayScores[entry.key] =
-            entry.value.reduce((a, b) => a + b) / entry.value.length;
-      } else {
-        dayScores[entry.key] = 0.0;
-      }
-    }
-
-    // Find best time and day
-    final bestTimeEntry =
-        timeScores.entries.reduce((a, b) => a.value > b.value ? a : b);
-    final bestDayEntry =
-        dayScores.entries.reduce((a, b) => a.value > b.value ? a : b);
-
-    final bestTimeRange = _timeBucketToRange(bestTimeEntry.key);
-
+    final day = _best(days);
+    final part = _best(parts);
     return ProductivityResult(
-      bestTimeOfDayLabel: bestTimeEntry.key,
-      bestTimeRange: bestTimeRange,
-      bestDayOfWeek: bestDayEntry.key,
-      timeScores: timeScores,
-      dayScores: dayScores,
+      bestDay: WorkPeak(
+        label: _days[day],
+        tasks: days[day].tasks,
+        focusMinutes: days[day].minutes,
+      ),
+      bestTime: WorkPeak(
+        label: _parts[part].label,
+        hours: _parts[part].hours,
+        tasks: parts[part].tasks,
+        focusMinutes: parts[part].minutes,
+      ),
     );
   }
 
-  /// Calculate productivity score for a completed task
-  double _calculateProductivityScore(CompletedTask task) {
-    // Base score
-    double score = 1.0;
-
-    // Energy adjustment (taskEnergyRequirement is 1=low, 2=med, 3=high)
-    final energyAdj = task.taskEnergyRequirement * 0.5;
-    score += energyAdj;
-
-    // Mood adjustment
-    final moodAdj = _getMoodAdjustment(task.mood);
-    score += moodAdj;
-
-    // Sentiment adjustment
-    final sentAdj = task.journalSentiment * 0.5;
-    score += sentAdj;
-
-    // Difficulty penalty
-    final difficultyPenalty = 1.0 / task.taskDifficulty;
-    score -= difficultyPenalty;
-
-    // Ensure score doesn't go below 0
-    return score > 0 ? score : 0;
-  }
-
-  /// Get mood adjustment value
-  double _getMoodAdjustment(String mood) {
-    final moodLower = mood.toLowerCase();
-    switch (moodLower) {
-      case 'happy':
-      case 'energetic':
-        return 1.0;
-      case 'neutral':
-        return 0.5;
-      case 'stressed':
-      case 'sad':
-        return 0.0;
-      default:
-        return 0.5; // Default to neutral
+  /// Index of the total with the most work. The most recent one wins a tie.
+  static int _best(List<_Total> totals) {
+    var best = 0;
+    for (var i = 1; i < totals.length; i++) {
+      final a = totals[i], b = totals[best];
+      if (a.score > b.score ||
+          (a.score == b.score && a.latest.isAfter(b.latest))) {
+        best = i;
+      }
     }
+    return best;
   }
+}
 
-  /// Get time bucket for a given datetime
-  String _getTimeBucket(DateTime dateTime) {
-    final hour = dateTime.hour;
+class _Total {
+  int tasks = 0;
+  int minutes = 0;
+  DateTime latest = DateTime(0);
 
-    if (hour >= 5 && hour < 8) {
-      return 'Early Morning';
-    } else if (hour >= 8 && hour < 11) {
-      return 'Morning';
-    } else if (hour >= 11 && hour < 14) {
-      return 'Midday';
-    } else if (hour >= 14 && hour < 17) {
-      return 'Afternoon';
-    } else if (hour >= 17 && hour < 21) {
-      return 'Evening';
-    } else if (hour >= 21 && hour < 24) {
-      return 'Night';
-    } else {
-      return 'Late Night'; // 00-5
-    }
-  }
+  /// Whole numbers, so that equal amounts of work compare as equal
+  int get score =>
+      tasks * ProductivityAnalysisService._minutesPerTask + minutes;
 
-  /// Get day bucket for a given datetime
-  String _getDayBucket(DateTime dateTime) {
-    final weekdays = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
-
-    return weekdays[dateTime.weekday - 1]; // weekday is 1-7 (Mon-Sun)
-  }
-
-  /// Convert time bucket string to TimeOfDayRange enum
-  TimeOfDayRange _timeBucketToRange(String bucket) {
-    switch (bucket) {
-      case 'Early Morning':
-        return TimeOfDayRange.earlyMorning;
-      case 'Morning':
-        return TimeOfDayRange.morning;
-      case 'Midday':
-        return TimeOfDayRange.midday;
-      case 'Afternoon':
-        return TimeOfDayRange.afternoon;
-      case 'Evening':
-        return TimeOfDayRange.evening;
-      case 'Night':
-        return TimeOfDayRange.night;
-      case 'Late Night':
-        return TimeOfDayRange.lateNight;
-      default:
-        return TimeOfDayRange.evening; // Default
-    }
+  void add(DateTime at, int tasks, int minutes) {
+    this.tasks += tasks;
+    this.minutes += minutes;
+    if (at.isAfter(latest)) latest = at;
   }
 }
