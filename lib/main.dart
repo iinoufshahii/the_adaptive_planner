@@ -1,7 +1,10 @@
 // lib/main.dart
 import 'package:adaptive_planner/Theme/App_Theme.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:device_preview/device_preview.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +16,17 @@ import 'Screens/welcome_screen.dart';
 import 'Service/focus_timer_manager.dart';
 import 'Service/mood_service.dart';
 import 'Service/notification_service.dart';
+
+/// Runs the app on the local Firebase emulators instead of the real project:
+/// `flutter run --dart-define=USE_EMULATOR=true`. Ignored in release builds.
+const bool _useEmulator =
+    !kReleaseMode && bool.fromEnvironment('USE_EMULATOR');
+
+Future<void> _connectToEmulators() async {
+  FirebaseFirestore.instance.useFirestoreEmulator('localhost', 8080);
+  await FirebaseAuth.instance.useAuthEmulator('localhost', 9099);
+  await FirebaseStorage.instance.useStorageEmulator('localhost', 9199);
+}
 
 void main() {
   runApp(const FirebaseInitializer());
@@ -54,9 +68,13 @@ class FirebaseInitializer extends StatelessWidget {
   Future<Widget> _initializeApp() async {
     WidgetsFlutterBinding.ensureInitialized();
 
+    final firebaseOptions = DefaultFirebaseOptions.currentPlatform;
     await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
+      options: _useEmulator
+          ? firebaseOptions.copyWith(projectId: 'demo-adaptive-planner')
+          : firebaseOptions,
     );
+    if (_useEmulator) await _connectToEmulators();
 
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
