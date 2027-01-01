@@ -1,12 +1,18 @@
 // lib/services/mood_service.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/mood_check_in.dart';
+import '../utils/pending_write.dart';
 
 class MoodService {
-  final _firestore = FirebaseFirestore.instance;
-  final _auth = FirebaseAuth.instance;
+  MoodService({FirebaseFirestore? db, FirebaseAuth? auth})
+      : _firestore = db ?? FirebaseFirestore.instance,
+        _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
 
   CollectionReference get _col => _firestore.collection('moodCheckIns');
 
@@ -14,13 +20,13 @@ class MoodService {
     final user = _auth.currentUser;
     if (user == null) return;
     final now = DateTime.now();
-    await _col.add({
+    await savedOrQueued(_col.add({
       'userId': user.uid,
       'mood': mood,
       'energyLevel': energyLevel,
       'date': Timestamp.fromDate(now),
       'createdAt': Timestamp.fromDate(now),
-    });
+    }));
   }
 
   // Check if user has logged mood today
@@ -59,41 +65,6 @@ class MoodService {
   // Latest mood for today (or null)
   Stream<MoodCheckIn?> latestMoodToday(String userId) {
     return todayMoods(userId).map((list) => list.isEmpty ? null : list.last);
-  }
-
-  // Last 7 days inclusive (day aligned)
-  Stream<List<MoodCheckIn>> last7Days(String userId) {
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day)
-        .subtract(const Duration(days: 6));
-    final end =
-        DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
-    return _col
-        .where('userId', isEqualTo: userId)
-        .where('date', isGreaterThanOrEqualTo: start)
-        .where('date', isLessThan: end)
-        .orderBy('date')
-        .snapshots()
-        .map((s) => s.docs
-            .map((d) =>
-                MoodCheckIn.fromMap(d.data() as Map<String, dynamic>, d.id))
-            .toList());
-  }
-
-  // Monthly check-ins for heat map
-  Stream<List<MoodCheckIn>> monthMoods(String userId, DateTime month) {
-    final first = DateTime(month.year, month.month, 1);
-    final next = DateTime(month.year, month.month + 1, 1);
-    return _col
-        .where('userId', isEqualTo: userId)
-        .where('date', isGreaterThanOrEqualTo: first)
-        .where('date', isLessThan: next)
-        .orderBy('date')
-        .snapshots()
-        .map((s) => s.docs
-            .map((d) =>
-                MoodCheckIn.fromMap(d.data() as Map<String, dynamic>, d.id))
-            .toList());
   }
 
   // Streak (consecutive days with at least one check-in up to today)
@@ -137,7 +108,7 @@ class MoodService {
       }
       return streak;
     } catch (e) {
-      print('Error calculating mood streak: $e');
+      debugPrint('Error calculating mood streak: $e');
       return 0; // Return 0 streak on error
     }
   }

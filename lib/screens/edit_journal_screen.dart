@@ -12,7 +12,7 @@ import 'package:intl/intl.dart';
 import '../models/journal_entry.dart';
 import '../Service/journal_service.dart';
 import '../Widgets/Responsive_widget.dart';
-import '../dialogs/app_dialogs.dart';
+import '../Dialogs/app_dialogs.dart';
 import 'journal_screen.dart';
 import '../Widgets/liquid_glass.dart';
 
@@ -242,14 +242,16 @@ class _NewJournalEntryScreenState extends State<NewJournalEntryScreen> {
         );
       }
 
-      await _journalService.addJournalEntry(_textController.text);
+      final sent = await _journalService.addJournalEntry(_textController.text);
 
       if (mounted) {
         Navigator.of(context).pop(); // Close loading dialog
         await showAutoDismissDialog(
           context,
           title: 'Entry Saved',
-          message: 'Your journal entry has been saved successfully!',
+          message: sent
+              ? 'Your journal entry has been saved successfully!'
+              : 'You seem to be offline. Keep the app open and the entry will be saved when you are back.',
           type: AppMessageType.success,
         );
         if (mounted) {
@@ -263,7 +265,7 @@ class _NewJournalEntryScreenState extends State<NewJournalEntryScreen> {
             ? 'Network error. Please check your connection and try again.'
             : e.toString().contains('Permission')
                 ? 'Permission denied. Please check your account settings.'
-                : 'Error saving entry: ${e.toString()}';
+                : 'Error saving entry: $e';
         await showAutoDismissDialog(
           context,
           title: 'Save Failed',
@@ -451,9 +453,10 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen> {
       }
 
       if (widget.entry.id != null) {
-        await _journalService.updateJournalEntry(
+        final text = _textController.text;
+        final result = await _journalService.updateJournalEntry(
           widget.entry.id!,
-          _textController.text,
+          text,
         );
         if (mounted) {
           Navigator.of(context).pop(); // Close loading dialog
@@ -461,7 +464,9 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen> {
           await showAutoDismissDialog(
             context,
             title: 'Entry Updated',
-            message: 'Your journal entry has been updated successfully!',
+            message: result.sent
+                ? 'Your journal entry has been updated successfully!'
+                : 'You seem to be offline. Keep the app open and the entry will be saved when you are back.',
             type: AppMessageType.success,
           );
           if (mounted) {
@@ -469,7 +474,9 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen> {
             Navigator.of(context).pop(); // Close edit screen
             Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (context) => JournalReadingView(entry: widget.entry),
+                builder: (context) => JournalReadingView(
+                  entry: widget.entry.withText(text, result.feedback),
+                ),
               ),
             );
           }

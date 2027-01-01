@@ -114,6 +114,24 @@ class JournalEntry {
     );
   }
 
+  /// This entry after an edit, with the feedback on its new text. Feedback
+  /// that could not be made is made on the device.
+  JournalEntry withText(String text, Map<String, dynamic>? feedback) {
+    final made = feedback ?? const <String, dynamic>{};
+    final local = reflectOnJournal(text);
+    return JournalEntry(
+      id: id,
+      userId: userId,
+      text: text,
+      date: date,
+      mood: made['mood'] ?? local['mood'],
+      aiFeedback: made['aiFeedback'] ?? local['feedback'],
+      actionableSteps: List<String>.from(
+          made['actionableSteps'] ?? local['actionableSteps']),
+      entryType: entryType,
+    );
+  }
+
   /// Converts JournalEntry to a Map for Firestore storage.
   ///
   /// Handles serialization of all fields including nested lists.

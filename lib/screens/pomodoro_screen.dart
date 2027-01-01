@@ -10,7 +10,7 @@ import 'package:adaptive_planner/Service/focus_timer_manager.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../dialogs/app_dialogs.dart';
+import '../Dialogs/app_dialogs.dart';
 
 /// Pomodoro screen with customizable glowing circular timer.
 /// Persists progress to Firebase via FocusTimerManager -> FocusService.

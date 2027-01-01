@@ -6,7 +6,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../dialogs/app_dialogs.dart';
+import '../Dialogs/app_dialogs.dart';
 import '../models/journal_entry.dart';
 import '../Service/journal_service.dart';
 import '../Widgets/Responsive_widget.dart';
@@ -23,6 +23,10 @@ class JournalScreen extends StatefulWidget {
 
 class _JournalScreenState extends State<JournalScreen> {
   final JournalService _journalService = JournalService();
+
+  /// Kept for the life of the screen, so sorting doesn't read it all again
+  late final Stream<List<JournalEntry>> _entries =
+      _journalService.getJournalEntries();
   String _sortBy = 'date'; // 'date' or 'mood'
   String? _selectedMood; // 'positive', 'negative', 'neutral', or null for all
   bool _sortAscending = false; // false = newest first, true = oldest first
@@ -259,7 +263,7 @@ class _JournalScreenState extends State<JournalScreen> {
         ],
       ),
       body: StreamBuilder<List<JournalEntry>>(
-        stream: _journalService.getJournalEntries(),
+        stream: _entries,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());

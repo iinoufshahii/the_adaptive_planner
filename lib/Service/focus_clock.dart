@@ -26,8 +26,7 @@ class FocusClock {
 
   Duration get elapsed {
     final since = _runningSince;
-    final total =
-        since == null ? _banked : _banked + _now().difference(since);
+    final total = since == null ? _banked : _banked + _now().difference(since);
     return total > _length ? _length : total;
   }
 

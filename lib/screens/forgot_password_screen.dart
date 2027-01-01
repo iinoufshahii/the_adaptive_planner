@@ -5,8 +5,8 @@ library;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../dialogs/app_dialogs.dart';
-import '../Theme/App_Theme.dart';
+import '../Dialogs/app_dialogs.dart';
+import '../theme/app_theme.dart';
 import '../Widgets/Responsive_widget.dart';
 import '../Widgets/liquid_glass.dart';
 

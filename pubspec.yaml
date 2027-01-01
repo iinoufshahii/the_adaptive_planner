@@ -1,5 +1,5 @@
 name: adaptive_planner
-description: "A new Flutter project."
+description: "A student planner and journal that adapts to mood and energy."
 publish_to: "none"
 version: 1.0.0+1
 
@@ -9,11 +9,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  awesome_snackbar_content: ^0.1.8
-  flutter_animate: ^4.5.2
-  font_awesome_flutter: ^10.12.0
 
-  # OpenAI
+  device_preview: ^1.2.0
+  collection: ^1.19.0
+
+  # Optional AI feedback (OpenRouter)
   http: ^1.1.0
 
   # State management
@@ -26,17 +26,10 @@ dependencies:
   cloud_firestore: ^6.0.2
 
   # Icons
-  lucide_icons: ^0.257.0
   cupertino_icons: ^1.0.8
-
-  # ML/AI packages - TensorFlow Lite for offline sentiment analysis (temporarily disabled due to package conflicts)
-  # tflite_flutter: ^0.10.4  # Latest stable version - has compatibility issues
-  # tflite_flutter_helper: ^0.3.1  # Skip helper to avoid conflicts
 
   # Other utilities
   intl: ^0.20.2
-  flutter_slidable: ^4.0.1
-  flutter_local_notifications: ^19.5.0
   awesome_notifications: ^0.10.1
   shared_preferences: ^2.2.2
   image_picker: ^1.1.2
@@ -47,11 +40,9 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
-  device_preview: ^1.2.0
   # Firebase testing
   fake_cloud_firestore: ^4.0.0
   firebase_auth_mocks: ^0.15.0
-  # fl_chart: ^1.1.1
 
 flutter:
   uses-material-design: true

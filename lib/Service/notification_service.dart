@@ -1,6 +1,11 @@
+import 'dart:convert';
+
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Something the phone says every day at a fixed time
+typedef Reminder = ({int id, String title, String body, int hour, int minute});
 
 /// Notification preference model for storing user notification settings
 class NotificationPreference {
@@ -31,6 +36,42 @@ class NotificationPreference {
     this.tasksDueTodayHour = 9,
     this.tasksDueTodayMinute = 0,
   });
+
+  /// The reminders that are switched on. None when notifications are off.
+  List<Reminder> get reminders => [
+        if (enableNotifications && enableDailyJournal)
+          (
+            id: 1,
+            title: 'Time to Journal',
+            body: 'Reflect on your day and capture your thoughts',
+            hour: journalHour,
+            minute: journalMinute,
+          ),
+        if (enableNotifications && enableMoodCheck)
+          (
+            id: 2,
+            title: 'Mood Check-in',
+            body: 'How are you feeling right now?',
+            hour: moodCheckHour,
+            minute: moodCheckMinute,
+          ),
+        if (enableNotifications && enableTasksDueToday)
+          (
+            id: 3,
+            title: 'Tasks Due Today',
+            body: 'Check your tasks due today',
+            hour: tasksDueTodayHour,
+            minute: tasksDueTodayMinute,
+          ),
+        if (enableNotifications && enableTasksDueIn)
+          (
+            id: 4,
+            title: 'Upcoming Tasks',
+            body: 'Tasks due in $taskDueInDays days - start planning!',
+            hour: 10,
+            minute: 0,
+          ),
+      ];
 
   Map<String, dynamic> toJson() => {
         'enableNotifications': enableNotifications,
@@ -138,11 +179,12 @@ class NotificationService extends ChangeNotifier {
 
       // Load saved preferences
       await _loadPreferences();
+      notifyListeners(); // The app is already showing by now
 
       // Schedule notifications based on preferences
       await _scheduleNotifications();
     } catch (e) {
-      print('Error initializing notifications: $e');
+      debugPrint('Error initializing notifications: $e');
     }
   }
 
@@ -155,73 +197,26 @@ class NotificationService extends ChangeNotifier {
       if (jsonStr != null && jsonStr.isNotEmpty) {
         try {
           // Try to parse as JSON map
-          final json = _parseJson(jsonStr);
-          _preferences = NotificationPreference.fromJson(json);
+          _preferences = NotificationPreference.fromJson(jsonDecode(jsonStr));
         } catch (e) {
-          print('Error parsing preferences JSON: $e');
+          debugPrint('Error parsing preferences JSON: $e');
           _preferences = NotificationPreference();
         }
       }
     } catch (e) {
-      print('Error loading preferences: $e');
+      debugPrint('Error loading preferences: $e');
       _preferences = NotificationPreference();
     }
-  }
-
-  /// Parse JSON string to map
-  Map<String, dynamic> _parseJson(String jsonStr) {
-    final Map<String, dynamic> result = {};
-
-    // Simple JSON parser for basic types
-    if (jsonStr.startsWith('{') && jsonStr.endsWith('}')) {
-      final content = jsonStr.substring(1, jsonStr.length - 1);
-      final pairs = content.split(',');
-
-      for (final pair in pairs) {
-        final keyValue = pair.split(':');
-        if (keyValue.length == 2) {
-          final key = keyValue[0].trim().replaceAll('"', '');
-          final value = keyValue[1].trim();
-
-          if (value == 'true') {
-            result[key] = true;
-          } else if (value == 'false') {
-            result[key] = false;
-          } else if (int.tryParse(value) != null) {
-            result[key] = int.parse(value);
-          } else {
-            result[key] = value.replaceAll('"', '');
-          }
-        }
-      }
-    }
-
-    return result;
   }
 
   /// Save notification preferences to shared preferences
   Future<void> _savePreferences() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsKey, _jsonEncode(_preferences.toJson()));
+      await prefs.setString(_prefsKey, jsonEncode(_preferences.toJson()));
     } catch (e) {
-      print('Error saving preferences: $e');
+      debugPrint('Error saving preferences: $e');
     }
-  }
-
-  /// Simple JSON encoder for saving preferences
-  String _jsonEncode(Map<String, dynamic> data) {
-    final entries = data.entries
-        .map((e) => '"${e.key}":${_encodeValue(e.value)}')
-        .join(',');
-    return '{$entries}';
-  }
-
-  String _encodeValue(dynamic value) {
-    if (value is String) return '"$value"';
-    if (value is bool) return value ? 'true' : 'false';
-    if (value is int) return value.toString();
-    return 'null';
   }
 
   /// Update notification preferences and reschedule notifications
@@ -235,137 +230,35 @@ class NotificationService extends ChangeNotifier {
 
   /// Schedule all active notifications based on preferences
   Future<void> _scheduleNotifications() async {
-    try {
-      // Daily journal reminder at 8 AM
-      if (_preferences.enableDailyJournal) {
-        await _scheduleDailyJournalReminder();
-      }
-
-      // Mood check reminder at 12 PM (noon)
-      if (_preferences.enableMoodCheck) {
-        await _scheduleMoodCheckReminder();
-      }
-
-      // Tasks due today reminder at 9 AM
-      if (_preferences.enableTasksDueToday) {
-        await _scheduleTasksDueTodayReminder();
-      }
-
-      // Tasks due in N days reminder
-      if (_preferences.enableTasksDueIn) {
-        await _scheduleTasksDueInReminder();
-      }
-    } catch (e) {
-      print('Error scheduling notifications: $e');
+    for (final reminder in _preferences.reminders) {
+      await _scheduleDaily(reminder);
     }
   }
 
-  /// Schedule daily journal reminder
-  Future<void> _scheduleDailyJournalReminder() async {
+  /// Shows [reminder] every day at its time.
+  Future<void> _scheduleDaily(Reminder reminder) async {
     try {
       await _awesomeNotifications.createNotification(
         content: NotificationContent(
-          id: 1,
+          id: reminder.id,
           channelKey: 'basic_channel',
-          title: 'Time to Journal',
-          body: 'Reflect on your day and capture your thoughts',
+          title: reminder.title,
+          body: reminder.body,
           notificationLayout: NotificationLayout.Default,
           displayOnForeground: true,
-          wakeUpScreen: true,
+          wakeUpScreen: reminder.id == 1,
         ),
         schedule: NotificationCalendar(
           // No date, so it comes back every day
-          hour: _preferences.journalHour,
-          minute: _preferences.journalMinute,
+          hour: reminder.hour,
+          minute: reminder.minute,
           second: 0,
           allowWhileIdle: true,
           repeats: true,
         ),
       );
     } catch (e) {
-      print('Error scheduling journal reminder: $e');
-    }
-  }
-
-  /// Schedule mood check reminder
-  Future<void> _scheduleMoodCheckReminder() async {
-    try {
-      await _awesomeNotifications.createNotification(
-        content: NotificationContent(
-          id: 2,
-          channelKey: 'basic_channel',
-          title: 'Mood Check-in',
-          body: 'How are you feeling right now?',
-          notificationLayout: NotificationLayout.Default,
-          displayOnForeground: true,
-          wakeUpScreen: false,
-        ),
-        schedule: NotificationCalendar(
-          // No date, so it comes back every day
-          hour: _preferences.moodCheckHour,
-          minute: _preferences.moodCheckMinute,
-          second: 0,
-          allowWhileIdle: true,
-          repeats: true,
-        ),
-      );
-    } catch (e) {
-      print('Error scheduling mood check reminder: $e');
-    }
-  }
-
-  /// Schedule tasks due today reminder
-  Future<void> _scheduleTasksDueTodayReminder() async {
-    try {
-      await _awesomeNotifications.createNotification(
-        content: NotificationContent(
-          id: 3,
-          channelKey: 'basic_channel',
-          title: 'Tasks Due Today',
-          body: 'Check your tasks due today',
-          notificationLayout: NotificationLayout.Default,
-          displayOnForeground: true,
-          wakeUpScreen: false,
-        ),
-        schedule: NotificationCalendar(
-          // No date, so it comes back every day
-          hour: _preferences.tasksDueTodayHour,
-          minute: _preferences.tasksDueTodayMinute,
-          second: 0,
-          allowWhileIdle: true,
-          repeats: true,
-        ),
-      );
-    } catch (e) {
-      print('Error scheduling tasks due today reminder: $e');
-    }
-  }
-
-  /// Schedule tasks due in N days reminder
-  Future<void> _scheduleTasksDueInReminder() async {
-    try {
-      await _awesomeNotifications.createNotification(
-        content: NotificationContent(
-          id: 4,
-          channelKey: 'basic_channel',
-          title: 'Upcoming Tasks',
-          body:
-              'Tasks due in ${_preferences.taskDueInDays} days - start planning!',
-          notificationLayout: NotificationLayout.Default,
-          displayOnForeground: true,
-          wakeUpScreen: false,
-        ),
-        schedule: NotificationCalendar(
-          // No date, so it comes back every day
-          hour: 10,
-          minute: 0,
-          second: 0,
-          allowWhileIdle: true,
-          repeats: true,
-        ),
-      );
-    } catch (e) {
-      print('Error scheduling tasks due in reminder: $e');
+      debugPrint('Error scheduling "${reminder.title}": $e');
     }
   }
 
@@ -374,7 +267,7 @@ class NotificationService extends ChangeNotifier {
     try {
       await _awesomeNotifications.cancelAll();
     } catch (e) {
-      print('Error canceling notifications: $e');
+      debugPrint('Error canceling notifications: $e');
     }
   }
 
@@ -392,7 +285,7 @@ class NotificationService extends ChangeNotifier {
         ),
       );
     } catch (e) {
-      print('Error sending test notification: $e');
+      debugPrint('Error sending test notification: $e');
     }
   }
 }

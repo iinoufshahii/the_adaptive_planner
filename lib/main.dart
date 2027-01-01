@@ -1,5 +1,6 @@
-// lib/main.dart
-import 'package:adaptive_planner/Theme/App_Theme.dart';
+import 'dart:async';
+
+import 'package:adaptive_planner/theme/app_theme.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:device_preview/device_preview.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -12,15 +13,14 @@ import 'package:provider/provider.dart';
 
 import 'firebase_options.dart';
 import 'providers/theme_provider.dart';
-import 'Screens/welcome_screen.dart';
+import 'screens/welcome_screen.dart';
 import 'Service/focus_timer_manager.dart';
 import 'Service/mood_service.dart';
 import 'Service/notification_service.dart';
 
 /// Runs the app on the local Firebase emulators instead of the real project:
 /// `flutter run --dart-define=USE_EMULATOR=true`. Ignored in release builds.
-const bool _useEmulator =
-    !kReleaseMode && bool.fromEnvironment('USE_EMULATOR');
+const bool _useEmulator = !kReleaseMode && bool.fromEnvironment('USE_EMULATOR');
 
 Future<void> _connectToEmulators() async {
   FirebaseFirestore.instance.useFirestoreEmulator('localhost', 8080);
@@ -32,35 +32,56 @@ void main() {
   runApp(const FirebaseInitializer());
 }
 
-class FirebaseInitializer extends StatelessWidget {
+class FirebaseInitializer extends StatefulWidget {
   const FirebaseInitializer({super.key});
+
+  @override
+  State<FirebaseInitializer> createState() => _FirebaseInitializerState();
+}
+
+class _FirebaseInitializerState extends State<FirebaseInitializer> {
+  /// Kept here, so a rebuild doesn't start the app a second time
+  late Future<Widget> _app = _initializeApp();
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder(
-      future: _initializeApp(),
+      future: _app,
       builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return MaterialApp(
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const MaterialApp(
             home: Scaffold(
               body: Center(
-                child: Text('Error initializing app: ${snapshot.error}'),
+                child: CircularProgressIndicator(),
               ),
             ),
           );
         }
 
-        if (snapshot.connectionState == ConnectionState.done) {
-          return snapshot.data!;
+        if (snapshot.hasError) {
+          debugPrint('App did not start: ${snapshot.error}');
+          return MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('The app could not start.'),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () => setState(() {
+                        _app = _initializeApp();
+                      }),
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
         }
 
-        return const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
-            ),
-          ),
-        );
+        return snapshot.data!;
       },
     );
   }
@@ -81,12 +102,14 @@ class FirebaseInitializer extends StatelessWidget {
       DeviceOrientation.portraitDown,
     ]);
 
+    // Neither of these holds up the first screen: one reads from the network,
+    // the other asks for permission to send notifications.
     final focusTimerManager = FocusTimerManager();
-    await focusTimerManager.loadPrefs();
+    unawaited(focusTimerManager.loadPrefs());
 
     // Initialize notification service
     final notificationService = NotificationService();
-    await notificationService.initialize();
+    unawaited(notificationService.initialize());
 
     return DevicePreview(
       enabled: !kReleaseMode,

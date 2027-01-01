@@ -1,11 +1,13 @@
-// lib/services/journal_service.dart
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/journal_entry.dart';
+import '../utils/limits.dart';
+import '../utils/pending_write.dart';
 import 'ai_service.dart';
 
+/// Saves journal entries and adds feedback to them.
 class JournalService {
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
@@ -16,134 +18,84 @@ class JournalService {
         _auth = auth ?? FirebaseAuth.instance,
         _aiService = ai ?? AiService();
 
+  CollectionReference<Map<String, dynamic>> get _journals =>
+      _firestore.collection('journals');
+
+  /// The user's entries, newest first.
   Stream<List<JournalEntry>> getJournalEntries() {
     final user = _auth.currentUser;
-    if (user == null) {
-      return Stream.value([]);
-    }
-    return _firestore
-        .collection('journals')
+    if (user == null) return Stream.value([]);
+    return _journals
         .where('userId', isEqualTo: user.uid)
         .orderBy('date', descending: true)
         .snapshots()
-        .map((snapshot) {
-      return snapshot.docs.map((doc) {
-        // Make sure to cast the data Map to the correct type
-        return JournalEntry.fromMap(doc.data(), doc.id).withSteps();
-      }).toList();
-    });
+        .map((snapshot) => [
+              for (final doc in snapshot.docs)
+                JournalEntry.fromMap(doc.data(), doc.id).withSteps(),
+            ]);
   }
 
-  Future<void> addJournalEntry(String text) async {
+  /// Saves a new entry, then adds its feedback. Returns false when the entry
+  /// is saved on the device but not sent yet.
+  Future<bool> addJournalEntry(String text) async {
     final user = _auth.currentUser;
-    if (user == null) {
-      throw Exception("User not logged in");
-    }
+    if (user == null) throw const InputProblem('Please log in again to save.');
+    _checkLength(text);
 
-    // First, create the entry with null mood/feedback/steps
-    final newEntry = JournalEntry(
-      userId: user.uid,
-      text: text,
-      date: DateTime.now(),
-      // actionableSteps is null by default in the constructor
-    );
-
-    // Save the initial entry to get a document ID
-    DocumentReference docRef =
-        await _firestore.collection('journals').add(newEntry.toMap());
-
-    // --- AI Integration Step ---
-    // Now, analyze the text in the background and update the entry
-    try {
-      // The AI service now returns a Map<String, dynamic>
-      final Map<String, dynamic> aiResult =
-          await _aiService.analyzeJournalEntry(text);
-
-      // VVV THIS IS THE UPDATED PART VVV
-      await docRef.update({
-        'mood': aiResult['mood'],
-        'aiFeedback': aiResult['feedback'],
-        'actionableSteps': aiResult['actionableSteps'], // Save the new steps
-      });
-    } catch (e) {
-      print("Could not get AI analysis: $e");
-      // Optionally update the entry with an error state
-      await docRef.update({
-        'mood': 'Error',
-        'aiFeedback': 'Could not analyze entry at this time.',
-        'actionableSteps': [], // Save an empty list on error
-      });
-    }
+    final doc = _journals.doc();
+    final sent = await savedOrQueued(doc.set(
+        JournalEntry(userId: user.uid, text: text, date: DateTime.now())
+            .toMap()));
+    await _addFeedback(doc, text);
+    return sent;
   }
 
-  Future<void> deleteJournalEntry(String entryId) async {
-    await _firestore.collection('journals').doc(entryId).delete();
-  }
-
-  // When updating, we should also re-analyze the entry for new feedback
-  Future<void> updateJournalEntry(String entryId, String newText) async {
-    // First, just update the text and clear the old feedback
-    await _firestore.collection('journals').doc(entryId).update({
+  /// Saves the new text, then replaces the feedback. Returns the feedback, and
+  /// whether the text was sent, as in [addJournalEntry].
+  Future<({bool sent, Map<String, dynamic>? feedback})> updateJournalEntry(
+      String entryId, String newText) async {
+    _checkLength(newText);
+    final doc = _journals.doc(entryId);
+    final sent = await savedOrQueued(doc.update({
       'text': newText,
       'mood': null,
       'aiFeedback': null,
       'actionableSteps': null,
-    });
+    }));
+    return (sent: sent, feedback: await _addFeedback(doc, newText));
+  }
 
-    // Now, re-run the analysis in the background
-    try {
-      final Map<String, dynamic> aiResult =
-          await _aiService.analyzeJournalEntry(newText);
-      await _firestore.collection('journals').doc(entryId).update({
-        'mood': aiResult['mood'],
-        'aiFeedback': aiResult['feedback'],
-        'actionableSteps': aiResult['actionableSteps'],
-      });
-    } catch (e) {
-      print("Could not get AI analysis on update: $e");
-      await _firestore.collection('journals').doc(entryId).update({
-        'mood': 'Error',
-        'aiFeedback': 'Could not re-analyze entry.',
-        'actionableSteps': [],
-      });
+  Future<bool> deleteJournalEntry(String entryId) =>
+      savedOrQueued(_journals.doc(entryId).delete());
+
+  void _checkLength(String text) {
+    if (text.length > maxJournalLength) {
+      throw InputProblem('This entry is ${text.length - maxJournalLength} '
+          'characters too long. Please split it in two.');
     }
   }
 
-  // VVV ADD THIS NEW METHOD VVV
-  /// Saves a simple mood check-in entry.
-  Future<void> addMoodCheckIn(String userId, String mood) async {
-    final newEntry = JournalEntry(
-      userId: userId,
-      text: 'Mood check-in.', // Simple text placeholder
-      date: DateTime.now(),
-      mood: mood,
-      entryType: 'moodCheckIn', // Set the new type
-    );
-    await _firestore.collection('journals').add(newEntry.toMap());
-  }
-
-  // VVV AND ADD THIS METHOD VVV
-  /// Gets a stream of the latest mood check-in entry for today.
-  Stream<JournalEntry?> getLatestMoodForToday(String userId) {
-    final now = DateTime.now();
-    final startOfDay = DateTime(now.year, now.month, now.day);
-    final endOfDay = startOfDay.add(const Duration(days: 1));
-
-    return _firestore
-        .collection('journals')
-        .where('userId', isEqualTo: userId)
-        .where('entryType', isEqualTo: 'moodCheckIn')
-        .where('date', isGreaterThanOrEqualTo: startOfDay)
-        .where('date', isLessThan: endOfDay)
-        .orderBy('date', descending: true)
-        .limit(1)
-        .snapshots()
-        .map((snapshot) {
-      if (snapshot.docs.isEmpty) {
-        return null; // No mood check-in for today yet
-      }
-      return JournalEntry.fromMap(
-          snapshot.docs.first.data(), snapshot.docs.first.id);
-    });
+  /// Adds mood, feedback and steps to an entry that is already saved. A
+  /// failure here is not passed on: the text is safe, and an entry without
+  /// steps gets them when it is read.
+  Future<Map<String, dynamic>?> _addFeedback(
+      DocumentReference<Map<String, dynamic>> doc, String text) async {
+    try {
+      final result = await _aiService.analyzeJournalEntry(text);
+      // The answer can take a while. Meanwhile the entry may have been edited
+      // again or deleted, and then this answer is out of date.
+      final stored = (await doc.get()).data();
+      if (stored?['text'] != text) return null;
+      final feedback = {
+        'mood': result['mood'],
+        'aiFeedback': result['feedback'],
+        'actionableSteps': result['actionableSteps'],
+      };
+      await savedOrQueued(doc.update(feedback));
+      return feedback;
+    } catch (e) {
+      debugPrint('Journal feedback not added: $e');
+      return null;
+    }
   }
 }

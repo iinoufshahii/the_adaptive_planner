@@ -1,42 +1,32 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
 
 import '../models/task.dart';
+import 'open_router.dart';
 
 class TaskBreakdownService {
-  static const String _apiKey = String.fromEnvironment('OPENROUTER_API_KEY');
-
   /// Whether steps come from the AI, or from the built-in lists.
-  static bool get usesAi => _apiKey.isNotEmpty;
+  static bool get usesAi => OpenRouter().isConfigured;
 
   /// Break down a complex task into smaller, manageable subtasks using AI
   static Future<List<String>> breakdownTask(String taskTitle,
-      String? taskDescription, TaskPriority priority, DateTime deadline) async {
-    print('=== Task Breakdown Service ===');
-
+      String? taskDescription, TaskPriority priority, DateTime deadline,
+      {OpenRouter? ai}) async {
+    ai ??= OpenRouter();
     // Without a key the request can only fail, so do not send the task.
-    if (_apiKey.isEmpty) {
-      return _generateFallbackSubtasks(taskTitle, taskDescription);
-    }
+    if (!ai.isConfigured) return _generateFallbackSubtasks(taskTitle);
 
     try {
-      // Construct detailed prompt for AI
-      String prompt =
-          _buildBreakdownPrompt(taskTitle, taskDescription, priority, deadline);
-
-      // Call OpenRouter API
-      final response = await _callOpenRouterAPI(prompt);
-
-      // Parse and validate subtasks
-      List<String> subtasks = _parseSubtasks(response);
-
-      print('=== Generated ${subtasks.length} subtasks ===');
-      return subtasks;
+      final answer = await ai.ask(
+        _buildBreakdownPrompt(taskTitle, taskDescription, priority, deadline),
+        temperature: 0.3, // Lower temperature for more consistent results
+        maxTokens: 400,
+      );
+      return _parseSubtasks(answer);
     } catch (e) {
-      print('=== Task Breakdown Error: $e ===');
-      // Return fallback subtasks
-      return _generateFallbackSubtasks(taskTitle, taskDescription);
+      debugPrint('AI breakdown failed, using the built-in steps: $e');
+      return _generateFallbackSubtasks(taskTitle);
     }
   }
 
@@ -76,49 +66,6 @@ Example format:
 ''';
   }
 
-  /// Make HTTP request to OpenRouter API
-  static Future<String> _callOpenRouterAPI(String prompt) async {
-    final url = Uri.parse('https://openrouter.ai/api/v1/chat/completions');
-
-    final headers = {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer $_apiKey',
-      'HTTP-Referer': 'https://adaptive-planner.com',
-      'X-Title': 'Adaptive Planner - Task Breakdown',
-    };
-
-    final body = {
-      'model': 'openai/gpt-3.5-turbo',
-      'messages': [
-        {
-          'role': 'user',
-          'content': prompt,
-        }
-      ],
-      'temperature': 0.3, // Lower temperature for more consistent results
-      'max_tokens': 400,
-    };
-
-    print('=== Sending request to OpenRouter ===');
-
-    final response = await http.post(
-      url,
-      headers: headers,
-      body: jsonEncode(body),
-    );
-
-    print('Response status: ${response.statusCode}');
-
-    if (response.statusCode == 200) {
-      final responseData = jsonDecode(response.body);
-      final content = responseData['choices'][0]['message']['content'];
-      return content;
-    } else {
-      throw Exception(
-          'OpenRouter API failed with status ${response.statusCode}');
-    }
-  }
-
   /// Parse AI response and extract subtasks
   static List<String> _parseSubtasks(String aiResponse) {
     try {
@@ -146,9 +93,7 @@ Example format:
       }
 
       return subtasks;
-    } catch (e) {
-      print('=== Parse Error: $e ===');
-
+    } catch (_) {
       // Try to extract subtasks from plain text response
       return _extractSubtasksFromText(aiResponse);
     }
@@ -184,10 +129,7 @@ Example format:
   }
 
   /// Generate fallback subtasks when AI fails
-  static List<String> _generateFallbackSubtasks(
-      String title, String? description) {
-    print('=== Generating fallback subtasks ===');
-
+  static List<String> _generateFallbackSubtasks(String title) {
     // Basic task breakdown patterns
     if (title.toLowerCase().contains('research') ||
         title.toLowerCase().contains('study')) {

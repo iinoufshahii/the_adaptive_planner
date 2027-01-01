@@ -3,10 +3,10 @@
 /// Displays visual feedback with snackbars for success/error states.
 library;
 
-import 'package:adaptive_planner/Screens/dashboard_screen.dart';
-import 'package:adaptive_planner/Screens/forgot_password_screen.dart';
-import 'package:adaptive_planner/dialogs/app_dialogs.dart';
-import 'package:adaptive_planner/Theme/App_Theme.dart'; // Import light theme for the card
+import 'package:adaptive_planner/screens/dashboard_screen.dart';
+import 'package:adaptive_planner/screens/forgot_password_screen.dart';
+import 'package:adaptive_planner/Dialogs/app_dialogs.dart';
+import 'package:adaptive_planner/theme/app_theme.dart'; // Import light theme for the card
 import 'package:adaptive_planner/Widgets/Responsive_widget.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -96,7 +96,7 @@ class _LoginSignupScreenState extends State<LoginSignupScreen>
     try {
       await _auth.signInWithEmailAndPassword(
         email: _loginEmailController.text.trim(),
-        password: _loginPasswordController.text.trim(),
+        password: _loginPasswordController.text,
       );
       if (mounted) {
         await showFloatingBottomDialog(
@@ -140,7 +140,7 @@ class _LoginSignupScreenState extends State<LoginSignupScreen>
     try {
       final userCredential = await _auth.createUserWithEmailAndPassword(
         email: _signupEmailController.text.trim(),
-        password: _signupPasswordController.text.trim(),
+        password: _signupPasswordController.text,
       );
       await userCredential.user
           ?.updateDisplayName(_signupNameController.text.trim());

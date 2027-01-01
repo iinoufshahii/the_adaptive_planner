@@ -135,14 +135,19 @@ class FocusTimerManager extends ChangeNotifier {
   DateTime? get lastSync => _lastSync;
 
   /// Loads the signed-in user's focus preferences. Does nothing when signed
-  /// out, or when the account changes while they are loading.
+  /// out, when the account changes while they are loading, or when they can't
+  /// be read.
   Future<void> loadPrefs() async {
     final uid = _userId;
     if (uid == null) return;
-    final loaded = await _focusService.focusPrefsStream(uid).first;
-    if (uid != _userId) return;
-    _prefs = loaded;
-    notifyListeners();
+    try {
+      final loaded = await _focusService.focusPrefsStream(uid).first;
+      if (uid != _userId) return;
+      _prefs = loaded;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Focus settings not loaded: $e');
+    }
   }
 
   /// Uses different break lengths until the session is reset or ended.

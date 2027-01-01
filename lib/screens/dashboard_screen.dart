@@ -17,16 +17,17 @@ import '../Service/focus_service.dart';
 import '../Service/focus_timer_manager.dart';
 import '../Service/mood_service.dart';
 import '../Service/task_service.dart';
-import '../Theme/App_Theme.dart';
+import '../theme/app_theme.dart';
 import '../Widgets/Responsive_widget.dart';
-import '../dialogs/mood_check_in_dialog.dart';
-import '../dialogs/app_dialogs.dart';
+import '../Dialogs/mood_check_in_dialog.dart';
+import '../Dialogs/app_dialogs.dart';
 import 'analytics_screen.dart';
 import 'journal_screen.dart';
 import 'pomodoro_screen.dart';
 import 'settings_screen.dart';
 import 'task_detail_page.dart';
 import 'task_list_screen.dart';
+import '../utils/live_value.dart';
 import '../Widgets/liquid_glass.dart';
 
 /// Main dashboard StatefulWidget managing app navigation and screen lifecycle.
@@ -50,9 +51,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// List of screen widgets corresponding to each nav index
   late final List<Widget> _screens;
 
+  /// Holds the task list open while the app is in use. Firestore shares one
+  /// connection between equal queries, so switching tabs costs no new reads.
+  late final StreamSubscription<List<Task>> _tasksKeptOpen;
+
   @override
   void initState() {
     super.initState();
+    _tasksKeptOpen = _taskService.getTasks().listen(
+          (_) {},
+          onError: (Object e) => debugPrint('Tasks not loaded: $e'),
+        );
     // Initialize list of screen widgets for each navigation destination
     _screens = [
       // Index 0: Home dashboard with quick stats and mood integration
@@ -69,6 +78,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // Index 4: Settings and user preferences
       const SettingsScreen(),
     ];
+  }
+
+  @override
+  void dispose() {
+    _tasksKeptOpen.cancel();
+    super.dispose();
   }
 
   /// Callback: Update selected navigation index and rebuild UI
@@ -198,10 +213,53 @@ class HomeScreenContent extends StatefulWidget {
   State<HomeScreenContent> createState() => _HomeScreenContentState();
 }
 
+/// What the home screen shows, for one person on one day.
+class _HomeData {
+  _HomeData(this.userId, this.day, TaskService tasks, MoodService moods,
+      FocusService focus)
+      : tasks = LiveValue(tasks.getTasks()),
+        mood = LiveValue(moods.latestMoodToday(userId)),
+        prefs = LiveValue(focus.focusPrefsStream(userId)),
+        sessions = LiveValue(focus.sessionsForDay(userId, day));
+
+  final String userId;
+  final DateTime day;
+  final LiveValue<List<Task>> tasks;
+  final LiveValue<MoodCheckIn?> mood;
+  final LiveValue<UserFocusPrefs> prefs;
+  final LiveValue<List<FocusSession>> sessions;
+
+  void dispose() {
+    for (final value in [tasks, mood, prefs, sessions]) {
+      value.dispose();
+    }
+  }
+}
+
 /// State managing midnight reset scheduling and mood check-in prompt logic.
 class _HomeScreenContentState extends State<HomeScreenContent> {
   /// Timer reference for midnight reset - allows cleanup on dispose
   Timer? _midnightTimer;
+
+  _HomeData? _data;
+
+  /// Read once and kept, until the day or the person changes.
+  _HomeData _dataFor(User user) {
+    final day = DateUtils.dateOnly(DateTime.now());
+    final data = _data;
+    if (data != null && data.userId == user.uid && data.day == day) {
+      return data;
+    }
+    data?.dispose();
+    return _data = _HomeData(user.uid, day, widget.taskService,
+        context.read<MoodService>(), widget.focusService);
+  }
+
+  /// Reads everything again after a failure.
+  void _retry() => setState(() {
+        _data?.dispose();
+        _data = null;
+      });
 
   @override
   void initState() {
@@ -217,6 +275,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
   void dispose() {
     // Clean up timer to prevent memory leaks and multiple timers running
     _midnightTimer?.cancel();
+    _data?.dispose();
     super.dispose();
   }
 
@@ -372,7 +431,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
 
                 // Task overview cards grid (StreamBuilder for real-time data)
                 StreamBuilder<List<Task>>(
-                  stream: widget.taskService.getTasks(),
+                  stream: user == null ? null : _dataFor(user).tasks.stream,
                   builder: (context, snapshot) {
                     // Error handling: show error message if stream fails
                     if (snapshot.hasError) {
@@ -388,7 +447,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                                 style: Theme.of(context).textTheme.bodyLarge),
                             const SizedBox(height: 8),
                             ElevatedButton(
-                              onPressed: () => setState(() {}),
+                              onPressed: _retry,
                               child: const Text('Retry'),
                             ),
                           ],
@@ -529,7 +588,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     final onSurface = theme.colorScheme.onSurface;
 
     return StreamBuilder<MoodCheckIn?>(
-      stream: context.read<MoodService>().latestMoodToday(user.uid),
+      stream: _dataFor(user).mood.stream,
       builder: (context, moodSnapshot) {
         final currentMood = moodSnapshot.data?.mood;
         final currentEnergyLevel = moodSnapshot.data?.energyLevel;
@@ -578,8 +637,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
             ),
             const SizedBox(height: 16),
             StreamBuilder<List<Task>>(
-              stream: widget.taskService
-                  .getSmartPrioritizedTasks(currentMood, currentEnergyLevel),
+              stream: _dataFor(user).tasks.stream,
               builder: (context, taskSnapshot) {
                 // Error handling: show error message if stream fails
                 if (taskSnapshot.hasError) {
@@ -605,7 +663,8 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                   return const Center(child: CircularProgressIndicator());
                 }
 
-                final tasks = taskSnapshot.data ?? [];
+                final tasks = TaskService.prioritize(
+                    taskSnapshot.data ?? [], currentMood, currentEnergyLevel);
                 final incompleteTasks =
                     tasks.where((t) => !t.isCompleted).take(3).toList();
 
@@ -738,7 +797,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     // StreamBuilder: Listen to latest mood check-in for current user
     // Updates widget whenever user logs a new mood today
     return StreamBuilder<MoodCheckIn?>(
-      stream: context.read<MoodService>().latestMoodToday(user.uid),
+      stream: _dataFor(user).mood.stream,
       builder: (context, snapshot) {
         // Initialize defaults: thinking face emoji, generic prompt
         String emoji = '🤔';
@@ -939,7 +998,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
     // StreamBuilder 1: Listen to user's daily study goal preference
     // Re-builds when user updates their daily goal (e.g., 240 minutes default)
     return StreamBuilder<UserFocusPrefs>(
-      stream: widget.focusService.focusPrefsStream(user.uid),
+      stream: _dataFor(user).prefs.stream,
       builder: (context, prefsSnap) {
         final prefs = prefsSnap.data;
         // Extract daily goal in minutes (default 240 = 4 hours if not set)
@@ -948,7 +1007,7 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
         // StreamBuilder 2: Listen to focus sessions for today
         // Fetches all completed focus blocks for current date
         return StreamBuilder<List<FocusSession>>(
-          stream: widget.focusService.sessionsForDay(user.uid, DateTime.now()),
+          stream: _dataFor(user).sessions.stream,
           builder: (context, sessSnap) {
             final sessions = sessSnap.data ?? const [];
 

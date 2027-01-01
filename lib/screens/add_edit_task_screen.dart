@@ -7,11 +7,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../dialogs/app_dialogs.dart';
+import '../Dialogs/app_dialogs.dart';
 import '../models/task.dart';
 import '../Service/category_service.dart';
 import '../Service/task_service.dart';
-import '../Theme/App_Theme.dart';
+import '../theme/app_theme.dart';
+import '../utils/limits.dart';
+import '../utils/live_value.dart';
 import '../Widgets/Responsive_widget.dart';
 import '../utils/task_logic.dart';
 import '../Widgets/liquid_glass.dart';
@@ -60,7 +62,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
   List<String> _categories = const [];
 
   /// Service to fetch and manage custom categories
-  final CategoryService _categoryService = CategoryService();
+  final _categoryNames = LiveValue(CategoryService().getUserCategories());
 
   @override
   void initState() {
@@ -80,6 +82,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
 
   @override
   void dispose() {
+    _categoryNames.dispose();
     // Clean up text controllers to prevent memory leaks
     _titleController.dispose();
     _descriptionController.dispose();
@@ -151,6 +154,15 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
     }
 
     final description = _descriptionController.text.trim();
+    if (description.length > maxTaskDescriptionLength) {
+      await showFloatingBottomDialog(
+        context,
+        message:
+            'Please keep the description under $maxTaskDescriptionLength characters.',
+        type: AppMessageType.warning,
+      );
+      return;
+    }
     // The dropdown shows the resolved name, so save what is on screen
     final category = _categories.isEmpty
         ? _selectedCategory
@@ -176,18 +188,18 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
 
     try {
       // Conditional: add new task or update existing
-      if (widget.task == null) {
-        await widget.taskService.addTask(task);
-      } else {
-        await widget.taskService.updateTaskDetails(task);
-      }
+      final sent = widget.task == null
+          ? await widget.taskService.addTask(task)
+          : await widget.taskService.updateTaskDetails(task);
       // Show success message and pop screen
       if (mounted) {
         final action = widget.task == null ? 'created' : 'updated';
         await showAutoDismissDialog(
           context,
           title: 'Success',
-          message: 'Task $action successfully!',
+          message: sent
+              ? 'Task $action successfully!'
+              : 'You seem to be offline. Keep the app open and the task will be saved when you are back.',
           type: AppMessageType.success,
         );
         if (mounted) Navigator.pop(context);
@@ -272,6 +284,9 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
                           validator: (v) {
                             if (v == null || v.trim().isEmpty) {
                               return 'Please enter a title.';
+                            }
+                            if (v.trim().length > maxTaskTitleLength) {
+                              return 'Please use up to $maxTaskTitleLength characters.';
                             }
                             return null;
                           },
@@ -524,7 +539,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
     final onSurface = theme.colorScheme.onSurface;
 
     return StreamBuilder<List<String>>(
-      stream: _categoryService.getUserCategories(),
+      stream: _categoryNames.stream,
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return Column(

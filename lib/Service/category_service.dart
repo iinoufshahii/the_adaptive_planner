@@ -9,13 +9,19 @@ library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
+
+import '../utils/limits.dart';
 
 /// Service managing task categorization in Firestore.
 ///
 /// Provides functionality to create, read, update, and delete task categories.
 /// Categories are stored per-user in Firestore subcollections.
 class CategoryService {
+  /// Firestore allows 500 changes in one batch
+  static const _batchSize = 400;
+
   /// Firestore instance for database operations
   final FirebaseFirestore _firestore;
 
@@ -227,20 +233,29 @@ class CategoryService {
     if (user == null) return;
 
     // Failures are passed on, so a category is never removed while tasks
-    // still use it.
+    // still use it. Batches keep a big category quick and all in one piece.
     final snapshot = await _firestore
         .collection('tasks')
         .where('userId', isEqualTo: user.uid)
         .where('category', isEqualTo: oldName)
         .get();
-    for (final doc in snapshot.docs) {
-      await doc.reference.update({'category': newName});
+    for (final docs in snapshot.docs.slices(_batchSize)) {
+      final batch = _firestore.batch();
+      for (final doc in docs) {
+        batch.update(doc.reference, {'category': newName});
+      }
+      await batch.commit();
     }
   }
 
-  /// Throws when [name] is built in or already used, ignoring letter case.
+  /// Throws when [name] is too long, built in or already used, ignoring letter
+  /// case.
   Future<void> _checkNameIsFree(String uid, String name,
       {String? exceptId}) async {
+    if (name.length > maxCategoryNameLength) {
+      throw const InputProblem(
+          'Please use up to $maxCategoryNameLength characters.');
+    }
     final lower = name.trim().toLowerCase();
     final builtIn = [...defaultCategories, 'No Category']
         .any((c) => c.toLowerCase() == lower);

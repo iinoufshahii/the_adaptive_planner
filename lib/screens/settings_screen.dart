@@ -12,10 +12,11 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import '../dialogs/app_dialogs.dart';
+import '../Dialogs/app_dialogs.dart';
 import '../providers/theme_provider.dart';
+import '../Service/account_service.dart';
 import '../Service/category_service.dart';
-import '../Theme/App_Theme.dart';
+import '../theme/app_theme.dart';
 import '../Widgets/Responsive_widget.dart';
 import 'category_management_screen.dart';
 import 'notification_settings_screen.dart';
@@ -202,7 +203,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
       // Step 1: Delete all user data from Firestore before deleting account
       if (user != null) {
-        await _deleteUserData(user.uid);
+        await AccountService().deleteAllData(user.uid);
+        // A picture in file storage is found by its address
+        if (user.photoURL?.contains('firebasestorage') ?? false) {
+          try {
+            await FirebaseStorage.instance
+                .ref('avatars/${user.uid}.jpg')
+                .delete();
+          } on FirebaseException catch (e) {
+            if (e.code != 'object-not-found') rethrow;
+          }
+        }
       }
 
       // Step 2: Delete Firebase Auth account
@@ -252,71 +263,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  /// Deletes all user data from Firestore collections.
-  /// This includes tasks, mood check-ins, journals, focus sessions, categories, and user preferences.
-  Future<void> _deleteUserData(String userId) async {
-    final db = FirebaseFirestore.instance;
-
-    try {
-      // Delete all user tasks
-      final tasksQuery =
-          await db.collection('tasks').where('userId', isEqualTo: userId).get();
-      for (var doc in tasksQuery.docs) {
-        await doc.reference.delete();
-      }
-
-      // Delete all user mood check-ins
-      final moodQuery = await db
-          .collection('moodCheckIns')
-          .where('userId', isEqualTo: userId)
-          .get();
-      for (var doc in moodQuery.docs) {
-        await doc.reference.delete();
-      }
-
-      // Delete all user journal entries
-      final journalQuery = await db
-          .collection('journals')
-          .where('userId', isEqualTo: userId)
-          .get();
-      for (var doc in journalQuery.docs) {
-        await doc.reference.delete();
-      }
-
-      // Delete all user focus sessions
-      final focusQuery = await db
-          .collection('focusSessions')
-          .where('userId', isEqualTo: userId)
-          .get();
-      for (var doc in focusQuery.docs) {
-        await doc.reference.delete();
-      }
-
-      // Delete user-specific subcollections in users document
-      final userDoc = db.collection('users').doc(userId);
-
-      // Delete all focus preferences
-      final prefsSnapshot = await userDoc.collection('focusPrefs').get();
-      for (var doc in prefsSnapshot.docs) {
-        await doc.reference.delete();
-      }
-
-      // Delete all categories (if stored under user document)
-      final categoriesSnapshot = await userDoc.collection('categories').get();
-      for (var doc in categoriesSnapshot.docs) {
-        await doc.reference.delete();
-      }
-
-      // Delete the user document itself
-      await userDoc.delete();
-
-      debugPrint('All user data deleted successfully for user: $userId');
-    } catch (e) {
-      debugPrint('Error deleting user data: $e');
-      rethrow; // Re-throw so it's caught by the caller
-    }
-  }
-
   // --- Navigate to category management screen ---
   void _showCategoryManagementDialog() {
     Navigator.of(context).push(
@@ -357,7 +303,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             FirebaseFirestore.instance.collection('users').doc(user.uid).get(),
         builder: (context, snapshot) {
           if (snapshot.hasData && snapshot.data?.exists == true) {
-            final base64String = snapshot.data!['avatar'] as String?;
+            final base64String = (snapshot.data!.data()
+                as Map<String, dynamic>)['avatar'] as String?;
             if (base64String != null) {
               try {
                 final bytes = base64Decode(base64String);
@@ -441,8 +388,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Pick image from camera/gallery and upload to Firebase
   Future<void> _pickAndUploadImage(ImageSource source) async {
     try {
-      debugPrint('Starting image pick from $source');
-
       final pickedFile = await _imagePicker.pickImage(
         source: source,
         maxWidth: 512,
@@ -451,11 +396,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
 
       if (pickedFile == null) {
-        debugPrint('No image selected');
         return;
       }
 
-      debugPrint('Image picked: ${pickedFile.path}');
       setState(() => _uploadingAvatar = true);
 
       // Check authentication
@@ -464,8 +407,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         throw Exception('User not authenticated');
       }
 
-      debugPrint('User authenticated: ${user.uid}');
-
       try {
         // Try Firebase Storage first
         final storageRef = FirebaseStorage.instance
@@ -473,24 +414,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             .child('avatars')
             .child('${user.uid}.jpg');
 
-        debugPrint('Storage reference created: ${storageRef.fullPath}');
-
         // Upload file
-        debugPrint('Starting file upload to Firebase Storage...');
         final uploadTask = storageRef.putFile(File(pickedFile.path));
 
         await uploadTask;
-        debugPrint('File uploaded to Firebase Storage successfully');
 
         // Get download URL
         final downloadURL = await storageRef.getDownloadURL();
-        debugPrint('Download URL obtained: $downloadURL');
 
         // Update user profile
         await user.updatePhotoURL(downloadURL);
         await user.reload();
-        debugPrint('User profile updated with Firebase Storage URL');
-        ('User profile updated with Firebase Storage URL');
 
         if (mounted) {
           setState(() => _uploadingAvatar = false);
@@ -500,7 +434,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
       } catch (storageError) {
         debugPrint('Firebase Storage error: $storageError');
-        debugPrint('Falling back to Firestore storage...');
 
         // Fallback: Convert to base64 and store in Firestore
         final bytes = await File(pickedFile.path).readAsBytes();
@@ -518,8 +451,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         // Set a marker in photoURL to indicate avatar is in Firestore
         await user.updatePhotoURL('firestore:avatar');
         await user.reload();
-
-        debugPrint('Avatar stored in Firestore');
 
         if (mounted) {
           setState(() => _uploadingAvatar = false);
@@ -550,6 +481,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) throw Exception('User not authenticated');
 
+      if (user.photoURL == 'firestore:avatar') {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .delete(); // Holds nothing but the picture
+      }
       await user.updatePhotoURL(null);
       await user.reload();
 

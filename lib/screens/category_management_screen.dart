@@ -5,8 +5,9 @@ library;
 
 import 'package:flutter/material.dart';
 
-import '../dialogs/app_dialogs.dart';
+import '../Dialogs/app_dialogs.dart';
 import '../Service/category_service.dart';
+import '../utils/live_value.dart';
 import '../Widgets/Responsive_widget.dart';
 import '../Widgets/liquid_glass.dart';
 
@@ -23,11 +24,14 @@ class CategoryManagementScreen extends StatefulWidget {
 
 /// State managing category form input and list display.
 class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
+  late final _categories =
+      LiveValue(widget.categoryService.getUserCategories());
   final TextEditingController _categoryController = TextEditingController();
   String? _editingCategoryName;
 
   @override
   void dispose() {
+    _categories.dispose();
     _categoryController.dispose();
     super.dispose();
   }
@@ -346,7 +350,7 @@ class _CategoryManagementScreenState extends State<CategoryManagementScreen> {
         ),
         SizedBox(height: ResponsiveUtils.getColumnSpacing(context) * 0.5),
         StreamBuilder<List<String>>(
-          stream: widget.categoryService.getUserCategories(),
+          stream: _categories.stream,
           builder: (context, snapshot) {
             if (!snapshot.hasData) {
               return Center(

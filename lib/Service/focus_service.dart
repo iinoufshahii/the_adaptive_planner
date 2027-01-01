@@ -22,8 +22,9 @@ class FocusService {
     // The id exists before the save finishes, so a session that is stopped
     // straight away, or started offline, is still updated correctly.
     final doc = _sessions.doc();
-    unawaited(doc.set(session.toMap()).catchError(
-        (Object e) => debugPrint('Focus session not saved: $e')));
+    unawaited(doc
+        .set(session.toMap())
+        .catchError((Object e) => debugPrint('Focus session not saved: $e')));
     return doc.id;
   }
 
@@ -71,13 +72,5 @@ class FocusService {
     await _userPrefs(userId)
         .doc('prefs')
         .set({'lastResetDate': isoDate}, SetOptions(merge: true));
-  }
-
-  /// Retrieves the last reset date.
-  Future<String?> getLastResetDate(String userId) async {
-    final doc = await _userPrefs(userId).doc('prefs').get();
-    if (!doc.exists) return null;
-    final data = doc.data() as Map<String, dynamic>?;
-    return data?['lastResetDate'] as String?;
   }
 }

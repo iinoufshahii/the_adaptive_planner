@@ -39,7 +39,7 @@ void main() {
     test('editing a task keeps subtasks added since the form was opened',
         () async {
       final opened = await save();
-      await service.updateTaskSubtasks(opened.id!, ['Take notes']);
+      await service.addSubtasks(opened.id!, ['Take notes']);
       await service.updateTaskDetails(opened.withEdits(
         title: 'Read chapter 2',
         description: null,

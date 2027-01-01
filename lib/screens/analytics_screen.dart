@@ -14,6 +14,8 @@ import '../models/journal_entry.dart';
 import '../models/task.dart';
 import '../Service/mood_service.dart';
 import '../Service/productivity_analysis_service.dart';
+import '../Service/task_service.dart';
+import '../utils/live_value.dart';
 import '../Widgets/Responsive_widget.dart';
 import '../Widgets/liquid_glass.dart';
 
@@ -31,6 +33,45 @@ class AnalyticsScreen extends StatefulWidget {
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
   late final Future<int> _sentimentStreakFuture;
   late final Future<ProductivityResult?> _productivityResultFuture;
+
+  // Each of these is read once for the life of the screen, not on every
+  // rebuild. Only built when someone is signed in.
+  late final _tasks = LiveValue(TaskService().getTasks());
+
+  late final _weekSessions = LiveValue(() {
+    final now = DateTime.now();
+    // The week starts on Monday
+    final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+    final nextMonday = DateTime(monday.year, monday.month, monday.day + 7);
+    return _mine('focusSessions')
+        .where('start', isGreaterThanOrEqualTo: Timestamp.fromDate(monday))
+        .where('start', isLessThan: Timestamp.fromDate(nextMonday))
+        .orderBy('start')
+        .snapshots();
+  }());
+
+  late final _moods = LiveValue(_mine('moodCheckIns')
+      .orderBy('date', descending: true)
+      .limit(30)
+      .snapshots());
+
+  late final Future<QuerySnapshot> _recentJournals =
+      _mine('journals').orderBy('date', descending: true).limit(10).get();
+
+  Query<Map<String, dynamic>> _mine(String collection) =>
+      FirebaseFirestore.instance
+          .collection(collection)
+          .where('userId', isEqualTo: FirebaseAuth.instance.currentUser!.uid);
+
+  @override
+  void dispose() {
+    if (FirebaseAuth.instance.currentUser != null) {
+      _tasks.dispose();
+      _weekSessions.dispose();
+      _moods.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -108,32 +149,24 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return null;
-      final db = FirebaseFirestore.instance;
       final since = ProductivityAnalysisService.historyStart(DateTime.now());
 
-      final results = await Future.wait([
-        db
-            .collection('tasks')
-            .where('userId', isEqualTo: user.uid)
-            .where('isCompleted', isEqualTo: true)
-            .get(),
-        db
-            .collection('focusSessions')
-            .where('userId', isEqualTo: user.uid)
+      final (tasks, sessions) = await (
+        _tasks.stream.first,
+        _mine('focusSessions')
             .where('start', isGreaterThanOrEqualTo: Timestamp.fromDate(since))
             .orderBy('start')
             .get(),
-      ]);
+      ).wait;
 
       return ProductivityAnalysisService().analyze(
         // Tasks completed before the time was recorded can't say when someone
         // works best, so they are left out.
-        completedAt: results[0]
-            .docs
-            .map((doc) => Task.fromFirestore(doc.data(), doc.id).completedAt)
-            .nonNulls
-            .toList(),
-        sessions: results[1].docs.map(FocusSession.fromDoc).toList(),
+        completedAt: [
+          for (final task in tasks)
+            if (task.isCompleted && task.completedAt != null) task.completedAt!,
+        ],
+        sessions: sessions.docs.map(FocusSession.fromDoc).toList(),
       );
     } catch (e) {
       debugPrint('Error loading productivity patterns: $e');
@@ -252,23 +285,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       return const Text('Sign in to view productivity stats');
     }
     final now = DateTime.now();
-    // ISO week start (Monday)
-    final weekStart = now
-        .subtract(Duration(days: (now.weekday + 6) % 7)); // Monday of this week
-    final weekEnd = weekStart.add(const Duration(days: 7));
 
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('focusSessions')
-          .where('userId', isEqualTo: user.uid)
-          .where('start',
-              isGreaterThanOrEqualTo: Timestamp.fromDate(
-                  DateTime(weekStart.year, weekStart.month, weekStart.day)))
-          .where('start',
-              isLessThan: Timestamp.fromDate(
-                  DateTime(weekEnd.year, weekEnd.month, weekEnd.day)))
-          .orderBy('start')
-          .snapshots(),
+      stream: _weekSessions.stream,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const SizedBox(
@@ -561,12 +580,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ),
             SizedBox(height: cardPadding),
             StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('moodCheckIns')
-                  .where('userId', isEqualTo: user.uid)
-                  .orderBy('date', descending: true)
-                  .limit(30)
-                  .snapshots(),
+              stream: _moods.stream,
               builder: (context, moodSnapshot) {
                 if (moodSnapshot.connectionState == ConnectionState.waiting) {
                   return const SizedBox(
@@ -625,12 +639,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
                 // Get latest journal sentiment
                 return FutureBuilder<QuerySnapshot>(
-                  future: FirebaseFirestore.instance
-                      .collection('journals')
-                      .where('userId', isEqualTo: user.uid)
-                      .orderBy('date', descending: true)
-                      .limit(10)
-                      .get(),
+                  future: _recentJournals,
                   builder: (context, journalSnapshot) {
                     bool hasJournalMoods = false;
                     double journalSentiment = 0.5; // neutral default
@@ -857,11 +866,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return const Text('Sign in to view task stats');
 
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('tasks')
-          .where('userId', isEqualTo: user.uid)
-          .snapshots(),
+    return StreamBuilder<List<Task>>(
+      stream: _tasks.stream,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const SizedBox(
@@ -870,13 +876,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         if (snapshot.hasError) {
           return Text('Error loading tasks: ${snapshot.error}');
         }
-        final docs = snapshot.data?.docs ?? [];
-        int completed = 0;
-        for (final d in docs) {
-          final data = d.data() as Map<String, dynamic>;
-          if (data['isCompleted'] == true) completed++;
-        }
-        final total = docs.length;
+        final tasks = snapshot.data ?? const [];
+        final completed = tasks.where((t) => t.isCompleted).length;
+        final total = tasks.length;
         final remaining = total - completed;
         final completionPct = total == 0 ? 0.0 : (completed / total) * 100;
         final theme = Theme.of(context);

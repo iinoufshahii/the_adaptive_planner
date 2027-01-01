@@ -7,11 +7,11 @@ library;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../dialogs/app_dialogs.dart';
+import '../Dialogs/app_dialogs.dart';
 import '../models/task.dart';
 import '../Service/category_service.dart';
 import '../Service/task_service.dart';
-import '../Theme/App_Theme.dart';
+import '../theme/app_theme.dart';
 import '../Widgets/Responsive_widget.dart';
 import '../utils/task_logic.dart';
 import '../Widgets/Card_Widget.dart';
@@ -493,6 +493,20 @@ class _TaskListScreenState extends State<TaskListScreen> {
         ),
       );
 
+  /// Makes a change, and says so if it could not be saved.
+  Future<void> _change(Future<Object?> Function() change) async {
+    try {
+      await change();
+    } catch (e) {
+      if (!mounted) return;
+      await showFloatingBottomDialog(
+        context,
+        message: 'Change not saved: $e',
+        type: AppMessageType.error,
+      );
+    }
+  }
+
   Widget _card(Task task) {
     return TaskCard(
       title: task.title,
@@ -511,16 +525,12 @@ class _TaskListScreenState extends State<TaskListScreen> {
           .toList(),
       onCheckChange: (v) async {
         if (v != null) {
-          await widget.taskService.setCompleted(task, v);
+          await _change(() => widget.taskService.setCompleted(task, v));
         }
       },
       onSubtaskCheckChange: (subtaskId, isCompleted) async {
-        final updatedSubtasks = task.subtasks
-            .map((s) =>
-                s.id == subtaskId ? s.copyWith(isCompleted: isCompleted) : s)
-            .toList();
-        await widget.taskService
-            .updateTask(task.copyWith(subtasks: updatedSubtasks));
+        await _change(() => widget.taskService
+            .setSubtaskDone(task.id!, subtaskId, isCompleted));
       },
       onTap: () => Navigator.push(
         context,

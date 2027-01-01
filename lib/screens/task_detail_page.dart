@@ -6,7 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 
-import '../dialogs/app_dialogs.dart';
+import '../Dialogs/app_dialogs.dart';
 import '../models/task.dart';
 import '../Service/focus_service.dart';
 import '../Service/focus_timer_manager.dart';
@@ -33,6 +33,23 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
   bool _isGeneratingSubtasks = false;
   List<String> _suggestedSubtasks = [];
   final Set<int> _selectedSubtasks = {};
+
+  late final Stream<Task?> _task =
+      widget.taskService.getTaskById(widget.task.id!);
+
+  /// Makes a change, and says so if it could not be saved.
+  Future<void> _change(Future<Object?> Function() change) async {
+    try {
+      await change();
+    } catch (e) {
+      if (!mounted) return;
+      await showFloatingBottomDialog(
+        context,
+        message: 'Change not saved: $e',
+        type: AppMessageType.error,
+      );
+    }
+  }
 
   Future<void> _generateSubtasks() async {
     if (_isGeneratingSubtasks) return;
@@ -98,7 +115,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     }
 
     try {
-      await widget.taskService.updateTaskSubtasks(
+      await widget.taskService.addSubtasks(
         widget.task.id!,
         selectedSubtasks,
       );
@@ -138,7 +155,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     }
 
     return StreamBuilder<Task?>(
-      stream: widget.taskService.getTaskById(widget.task.id!),
+      stream: _task,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Scaffold(
@@ -331,11 +348,10 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                                         value: subtask.isCompleted,
                                         onChanged: (value) async {
                                           if (value != null) {
-                                            await widget.taskService
-                                                .toggleSubtaskCompletion(
-                                              task.id!,
-                                              subtask.id,
-                                            );
+                                            await _change(() => widget
+                                                .taskService
+                                                .setSubtaskDone(task.id!,
+                                                    subtask.id, value));
                                           }
                                         },
                                         activeColor: theme.colorScheme.primary,
@@ -365,11 +381,9 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                                         icon: const Icon(Icons.delete_outline,
                                             size: 20),
                                         onPressed: () async {
-                                          await widget.taskService
+                                          await _change(() => widget.taskService
                                               .deleteSubtask(
-                                            task.id!,
-                                            subtask.id,
-                                          );
+                                                  task.id!, subtask.id));
                                         },
                                         padding: const EdgeInsets.all(8),
                                         constraints: const BoxConstraints(),

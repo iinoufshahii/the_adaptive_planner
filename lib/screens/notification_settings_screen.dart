@@ -6,9 +6,9 @@ library;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../dialogs/app_dialogs.dart';
+import '../Dialogs/app_dialogs.dart';
 import '../Service/notification_service.dart';
-import '../Theme/App_Theme.dart';
+import '../theme/app_theme.dart';
 import '../Widgets/Responsive_widget.dart';
 import '../Widgets/liquid_glass.dart';
 
