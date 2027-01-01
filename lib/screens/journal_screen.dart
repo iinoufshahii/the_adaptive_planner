@@ -195,18 +195,13 @@ class _JournalScreenState extends State<JournalScreen> {
     );
   }
 
-  void _navigateToEditScreen(JournalEntry entry) {
-    Navigator.of(context)
-        .push(
+  Future<void> _navigateToEditScreen(JournalEntry entry) async {
+    final edited = await Navigator.of(context).push<JournalEntry>(
       MaterialPageRoute(
         builder: (context) => EditJournalEntryScreen(entry: entry),
       ),
-    )
-        .then((_) {
-      // Refresh when returning from edit - the StreamBuilder will automatically
-      // detect the changes in Firestore and update the UI
-      setState(() {});
-    });
+    );
+    if (edited != null && mounted) _navigateToReadingView(edited);
   }
 
   Future<bool?> _showDeleteConfirmationDialog(JournalEntry entry) async {
@@ -450,17 +445,15 @@ class JournalReadingView extends StatefulWidget {
 }
 
 class _JournalReadingViewState extends State<JournalReadingView> {
-  void _navigateToEditScreen(JournalEntry entry) {
-    Navigator.of(context)
-        .push(
+  late JournalEntry _entry = widget.entry;
+
+  Future<void> _edit() async {
+    final edited = await Navigator.of(context).push<JournalEntry>(
       MaterialPageRoute(
-        builder: (context) => EditJournalEntryScreen(entry: entry),
+        builder: (context) => EditJournalEntryScreen(entry: _entry),
       ),
-    )
-        .then((_) {
-      // Refresh when returning from edit
-      setState(() {});
-    });
+    );
+    if (edited != null && mounted) setState(() => _entry = edited);
   }
 
   @override
@@ -494,7 +487,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                       ? Colors.white
                       : Colors.black87,
                   size: ResponsiveUtils.getIconSize(context) * 0.6),
-              onPressed: () => _navigateToEditScreen(widget.entry),
+              onPressed: _edit,
               tooltip: 'Edit Entry',
             ),
           ),
@@ -527,7 +520,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                       children: [
                         Text(
                           DateFormat('EEEE, d MMMM yyyy')
-                              .format(widget.entry.date),
+                              .format(_entry.date),
                           style: TextStyle(
                             fontSize: ResponsiveUtils.getTitleFontSize(context),
                             fontWeight: FontWeight.bold,
@@ -544,7 +537,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              DateFormat('h:mm a').format(widget.entry.date),
+                              DateFormat('h:mm a').format(_entry.date),
                               style: TextStyle(
                                 fontSize:
                                     ResponsiveUtils.getSmallFontSize(context),
@@ -555,7 +548,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            if (widget.entry.hasMood)
+                            if (_entry.hasMood)
                               Container(
                                 padding: EdgeInsets.symmetric(
                                   horizontal: ResponsiveUtils.getDefaultPadding(
@@ -568,7 +561,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                                 decoration: BoxDecoration(
                                   gradient:
                                       _JournalScreenState._getMoodGradient(
-                                          widget.entry.mood),
+                                          _entry.mood),
                                   borderRadius: BorderRadius.circular(
                                       ResponsiveUtils.getCardBorderRadius(
                                               context) *
@@ -576,7 +569,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                                   boxShadow: [
                                     BoxShadow(
                                       color: _JournalScreenState._getMoodColor(
-                                              widget.entry.mood)
+                                              _entry.mood)
                                           .withValues(alpha: 0.3),
                                       blurRadius: 12,
                                       offset: const Offset(0, 6),
@@ -584,7 +577,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                                   ],
                                 ),
                                 child: Text(
-                                  widget.entry.mood!,
+                                  _entry.mood!,
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
@@ -621,7 +614,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                     padding: EdgeInsets.all(
                         ResponsiveUtils.getDefaultPadding(context).toDouble()),
                     child: Text(
-                      widget.entry.text,
+                      _entry.text,
                       style: TextStyle(
                         fontSize: ResponsiveUtils.getBodyFontSize(context),
                         height: 1.8,
@@ -636,9 +629,9 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                       height: ResponsiveUtils.getColumnSpacing(context) * 1.5),
 
                   // AI Insights Section
-                  if (widget.entry.hasMood &&
-                      widget.entry.aiFeedback != null &&
-                      widget.entry.aiFeedback!.isNotEmpty)
+                  if (_entry.hasMood &&
+                      _entry.aiFeedback != null &&
+                      _entry.aiFeedback!.isNotEmpty)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -730,7 +723,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                                           context) *
                                       0.5),
                               Text(
-                                widget.entry.aiFeedback!,
+                                _entry.aiFeedback!,
                                 style: TextStyle(
                                   fontSize:
                                       ResponsiveUtils.getSmallFontSize(context),
@@ -750,8 +743,8 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                     ),
 
                   // Actionable Steps Section
-                  if (widget.entry.actionableSteps != null &&
-                      widget.entry.actionableSteps!.isNotEmpty)
+                  if (_entry.actionableSteps != null &&
+                      _entry.actionableSteps!.isNotEmpty)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -769,7 +762,7 @@ class _JournalReadingViewState extends State<JournalReadingView> {
                         SizedBox(
                             height: ResponsiveUtils.getColumnSpacing(context) *
                                 0.75),
-                        ...widget.entry.actionableSteps!
+                        ..._entry.actionableSteps!
                             .asMap()
                             .entries
                             .map((e) {

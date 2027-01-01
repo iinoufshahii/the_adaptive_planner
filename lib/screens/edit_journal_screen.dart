@@ -13,7 +13,6 @@ import '../models/journal_entry.dart';
 import '../Service/journal_service.dart';
 import '../Widgets/Responsive_widget.dart';
 import '../Dialogs/app_dialogs.dart';
-import 'journal_screen.dart';
 import '../Widgets/liquid_glass.dart';
 
 // --- Common UI Components ---
@@ -395,7 +394,7 @@ class EditJournalEntryScreen extends StatefulWidget {
 }
 
 class _EditJournalEntryScreenState extends State<EditJournalEntryScreen> {
-  final JournalService _journalService = JournalService();
+  late final JournalService _journalService = JournalService();
   late final TextEditingController _textController;
   bool _isSaving = false;
 
@@ -470,15 +469,9 @@ class _EditJournalEntryScreenState extends State<EditJournalEntryScreen> {
             type: AppMessageType.success,
           );
           if (mounted) {
-            // Navigate back after dialog closes
-            Navigator.of(context).pop(); // Close edit screen
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => JournalReadingView(
-                  entry: widget.entry.withText(text, result.feedback),
-                ),
-              ),
-            );
+            // The screen that opened this one shows the new text
+            Navigator.of(context)
+                .pop(widget.entry.withText(text, result.feedback));
           }
         }
       }
