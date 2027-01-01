@@ -8,10 +8,10 @@ service firebase.storage {
       }
 
       allow read, delete: if isOwner();
-      // Images only, up to 2 MB
+      // Photos only, up to 2 MB. SVG is left out because it can hold scripts.
       allow create, update: if isOwner()
         && request.resource.size < 2 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
+        && request.resource.contentType.matches('image/(jpeg|png|webp|heic|heif|gif)');
     }
     
     // Deny all other access

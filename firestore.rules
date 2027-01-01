@@ -1,66 +1,148 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // --- Who ---
+    function isUser(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
     // The document already stored belongs to the signed-in user
     function ownsExisting() {
-      return request.auth != null && resource.data.userId == request.auth.uid;
+      return isUser(resource.data.userId);
     }
 
-    // The document being saved belongs to the signed-in user
-    function ownsIncoming() {
-      return request.auth != null && request.resource.data.userId == request.auth.uid;
+    // --- What ---
+    // Every check looks at the document as it will be stored. Sizes are a
+    // little above the limits in lib/utils/limits.dart.
+    function incoming() {
+      return request.resource.data;
     }
 
-    // Users can read and write their own user profile
+    // Belongs to the signed-in user and has no fields the app doesn't use
+    function isOwn(fields) {
+      return isUser(incoming().userId) && incoming().keys().hasOnly(fields);
+    }
+
+    function isText(field, maxLength) {
+      return incoming()[field] is string && incoming()[field].size() <= maxLength;
+    }
+
+    function isOptionalText(field, maxLength) {
+      return incoming().get(field, null) == null || isText(field, maxLength);
+    }
+
+    function isOptionalList(field, maxLength) {
+      return incoming().get(field, null) == null
+        || (incoming()[field] is list && incoming()[field].size() <= maxLength);
+    }
+
+    function isOptionalTime(field) {
+      return incoming().get(field, null) == null || incoming()[field] is timestamp;
+    }
+
+    function isNumberBetween(field, low, high) {
+      return incoming()[field] is number
+        && incoming()[field] >= low && incoming()[field] <= high;
+    }
+
+    function isOptionalNumberBetween(field, low, high) {
+      return incoming().get(field, null) == null || isNumberBetween(field, low, high);
+    }
+
+    // --- Where ---
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-      
-      // Allow access to user subcollections (focus preferences, etc.)
-      match /{subCollection}/{document} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, delete: if isUser(userId);
+      // A picture is kept here only when file storage is unavailable
+      allow create, update: if isUser(userId)
+        && incoming().keys().hasOnly(['avatar', 'updatedAt'])
+        && isOptionalText('avatar', 900000);
+
+      match /categories/{categoryId} {
+        allow read, delete: if isUser(userId);
+        allow create, update: if isUser(userId)
+          && isText('name', 100)
+          && isText('nameLower', 100);
+      }
+
+      match /focusPrefs/{prefId} {
+        allow read, delete: if isUser(userId);
+        allow create, update: if isUser(userId)
+          && isOptionalNumberBetween('dailyGoalMinutes', 1, 1440)
+          && isOptionalNumberBetween('workMinutes', 1, 1440)
+          && isOptionalNumberBetween('shortBreakMinutes', 1, 1440)
+          && isOptionalNumberBetween('longBreakMinutes', 1, 1440)
+          && isOptionalNumberBetween('longBreakInterval', 1, 100)
+          && isOptionalText('lastResetDate', 20);
       }
     }
-    
-    // Tasks - users can only access their own tasks
+
     match /tasks/{taskId} {
+      function isTask() {
+        return isOwn(['userId', 'title', 'description', 'deadline', 'priority',
+            'category', 'requiredEnergy', 'isCompleted', 'subtasks', 'completedAt',
+            'repeat', 'repeatDay', 'nextTaskId', 'createdAt', 'updatedAt'])
+          && isText('title', 300)
+          && isOptionalText('description', 11000)
+          && incoming().deadline is timestamp
+          && incoming().priority in ['high', 'medium', 'low']
+          && isText('category', 100)
+          && incoming().requiredEnergy in ['high', 'medium', 'low']
+          && incoming().isCompleted is bool
+          && isOptionalList('subtasks', 110)
+          && isOptionalTime('completedAt')
+          && incoming().get('repeat', 'none')
+            in ['none', 'daily', 'weekdays', 'weekly', 'monthly']
+          && isOptionalNumberBetween('repeatDay', 1, 31)
+          && isOptionalText('nextTaskId', 100);
+      }
+
       allow read, delete: if ownsExisting();
-      allow create: if ownsIncoming();
-      allow update: if ownsExisting() && ownsIncoming();
+      allow create: if isTask();
+      allow update: if ownsExisting() && isTask();
     }
-    
-    // Journal entries - users can only access their own journal entries
+
     match /journals/{journalId} {
+      function isJournal() {
+        return isOwn(['userId', 'text', 'date', 'mood', 'aiFeedback',
+            'actionableSteps', 'entryType'])
+          && isText('text', 51000)
+          && incoming().date is timestamp
+          && isOptionalText('mood', 100)
+          && isOptionalText('aiFeedback', 5000)
+          && isOptionalList('actionableSteps', 10)
+          && isOptionalText('entryType', 30);
+      }
+
       allow read, delete: if ownsExisting();
-      allow create: if ownsIncoming();
-      allow update: if ownsExisting() && ownsIncoming();
+      allow create: if isJournal();
+      allow update: if ownsExisting() && isJournal();
     }
-    
-    // Mood check-ins - users can only access their own mood data
+
     match /moodCheckIns/{moodId} {
+      function isMood() {
+        return isOwn(['userId', 'mood', 'energyLevel', 'date', 'createdAt'])
+          && isText('mood', 30)
+          && isText('energyLevel', 30)
+          && incoming().date is timestamp;
+      }
+
       allow read, delete: if ownsExisting();
-      allow create: if ownsIncoming();
-      allow update: if ownsExisting() && ownsIncoming();
+      allow create: if isMood();
+      allow update: if ownsExisting() && isMood();
     }
-    
-    // Focus sessions - users can only access their own focus sessions
+
     match /focusSessions/{sessionId} {
+      function isSession() {
+        return isOwn(['userId', 'start', 'end', 'durationMinutes', 'taskId'])
+          && incoming().start is timestamp
+          && incoming().end is timestamp
+          && isNumberBetween('durationMinutes', 0, 1440)
+          && isOptionalText('taskId', 100);
+      }
+
       allow read, delete: if ownsExisting();
-      allow create: if ownsIncoming();
-      allow update: if ownsExisting() && ownsIncoming();
-    }
-    
-    // Focus preferences - users can only access their own preferences
-    match /focusPrefs/{prefId} {
-      allow read, delete: if ownsExisting();
-      allow create: if ownsIncoming();
-      allow update: if ownsExisting() && ownsIncoming();
-    }
-    
-    // Notification settings - users can only access their own settings
-    match /notificationSettings/{settingId} {
-      allow read, delete: if ownsExisting();
-      allow create: if ownsIncoming();
-      allow update: if ownsExisting() && ownsIncoming();
+      allow create: if isSession();
+      allow update: if ownsExisting() && isSession();
     }
   }
 }

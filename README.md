@@ -20,7 +20,7 @@ Built as my Final Year Project (Jun to Dec 2025) for my BSc in Computer Science 
 
 | Layer | Tools |
 |---|---|
-| App | Flutter, Dart, Provider, flutter_animate |
+| App | Flutter, Dart, Provider |
 | Backend | Firebase Auth, Cloud Firestore, Firebase Storage |
 | AI | LLM via OpenRouter (OpenAI-compatible API) |
 | Charts and alerts | FL Chart, Awesome Notifications |
@@ -59,6 +59,13 @@ Unit, widget and integration tests live in `test/`. Run them with:
 
 ```bash
 flutter test
+```
+
+The database and storage rules have their own check, which needs the [Firebase CLI](https://firebase.google.com/docs/cli) and Node.js:
+
+```bash
+firebase emulators:start --only auth,firestore,storage --project demo-adaptive-planner
+node test/rules/rules_test.mjs
 ```
 
 Results and the test plan are in [TEST_REPORT.md](TEST_REPORT.md). The full product write-up is in [PRODUCT_DESCRIPTION.md](PRODUCT_DESCRIPTION.md).
