@@ -81,6 +81,13 @@ Color _onColorFor(BuildContext context, AppMessageType type) {
   }
 }
 
+/// Closes the message that [context] belongs to. A plain `pop` closes whatever is
+/// on top, which may be a window that opened while the message was showing.
+void _closeOwnRoute(BuildContext context) {
+  final route = ModalRoute.of(context);
+  if (route != null) Navigator.of(context).removeRoute(route);
+}
+
 // ============================================================================
 // DIALOG TYPE 1: Floating Bottom Message (1.5 sec, auto-dismiss)
 // ============================================================================
@@ -145,7 +152,7 @@ class _FloatingBottomDialogState extends State<FloatingBottomDialog>
       if (mounted) {
         _controller.reverse().then((_) {
           if (mounted) {
-            Navigator.of(context).pop();
+            _closeOwnRoute(context);
             widget.onDismiss?.call();
           }
         });
@@ -492,7 +499,7 @@ class _AutoDismissDialogState extends State<AutoDismissDialog>
       if (mounted) {
         _controller.reverse().then((_) {
           if (mounted) {
-            Navigator.of(context).pop();
+            _closeOwnRoute(context);
             widget.onDismiss?.call();
           }
         });
