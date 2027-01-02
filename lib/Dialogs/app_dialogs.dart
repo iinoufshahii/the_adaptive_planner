@@ -11,6 +11,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../Widgets/emoji_3d.dart';
+
 /// Enum for categorizing messages with predefined icons, colors, and styling.
 /// 
 /// Values:
@@ -115,9 +117,13 @@ class FloatingBottomDialog extends StatefulWidget {
   /// Optional callback when dialog is dismissed
   final VoidCallback? onDismiss;
 
+  /// Shown in place of the icon
+  final AppEmoji? emoji;
+
   const FloatingBottomDialog({
     super.key,
     required this.message,
+    this.emoji,
     this.type = AppMessageType.info,
     this.duration = const Duration(milliseconds: 1500),
     this.onDismiss,
@@ -197,7 +203,10 @@ class _FloatingBottomDialogState extends State<FloatingBottomDialog>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, color: onColor, size: 20),
+                  if (widget.emoji case final emoji?)
+                    Emoji3D(emoji, size: 26)
+                  else
+                    Icon(icon, color: onColor, size: 20),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -246,6 +255,7 @@ Future<void> showFloatingBottomDialog(
   AppMessageType type = AppMessageType.info,
   Duration duration = const Duration(milliseconds: 1500),
   VoidCallback? onDismiss,
+  AppEmoji? emoji,
 }) {
   return showGeneralDialog(
     context: context,
@@ -254,6 +264,7 @@ Future<void> showFloatingBottomDialog(
     transitionDuration: Duration.zero,
     pageBuilder: (ctx, anim1, anim2) => FloatingBottomDialog(
       message: message,
+      emoji: emoji,
       type: type,
       duration: duration,
       onDismiss: onDismiss,

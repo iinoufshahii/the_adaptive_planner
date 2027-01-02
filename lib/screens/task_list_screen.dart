@@ -7,6 +7,7 @@ library;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../Widgets/emoji_3d.dart';
 import '../Dialogs/app_dialogs.dart';
 import '../models/task.dart';
 import '../Service/category_service.dart';
@@ -437,7 +438,8 @@ class _TaskListScreenState extends State<TaskListScreen> {
                   context,
                   message: task.isCompleted
                       ? 'Task marked incomplete.'
-                      : 'Task completed! 🎉',
+                      : 'Task completed!',
+                  emoji: task.isCompleted ? null : AppEmoji.party,
                   type: AppMessageType.success,
                 );
               } catch (e) {

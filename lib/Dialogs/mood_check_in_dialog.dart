@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:adaptive_planner/Widgets/Responsive_widget.dart';
+import 'package:adaptive_planner/Widgets/emoji_3d.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -39,19 +40,19 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
 
   /// Static list of mood options with emoji, label, and color for UI display
   static const List<Map<String, dynamic>> _moodOptions = [
-    {'emoji': '😊', 'mood': 'Happy', 'color': Colors.green},
-    {'emoji': '😐', 'mood': 'Neutral', 'color': Colors.blue},
-    {'emoji': '😔', 'mood': 'Sad', 'color': Colors.indigo},
-    {'emoji': '😠', 'mood': 'Angry', 'color': Colors.red},
-    {'emoji': '😩', 'mood': 'Stressed', 'color': Colors.orange},
-    {'emoji': '🧘', 'mood': 'Calm', 'color': Colors.teal},
+    {'emoji': AppEmoji.happy, 'mood': 'Happy', 'color': Colors.green},
+    {'emoji': AppEmoji.neutral, 'mood': 'Neutral', 'color': Colors.blue},
+    {'emoji': AppEmoji.sad, 'mood': 'Sad', 'color': Colors.indigo},
+    {'emoji': AppEmoji.angry, 'mood': 'Angry', 'color': Colors.red},
+    {'emoji': AppEmoji.stressed, 'mood': 'Stressed', 'color': Colors.orange},
+    {'emoji': AppEmoji.calm, 'mood': 'Calm', 'color': Colors.teal},
   ];
 
   /// Static list of energy level options with emoji, label, and color for UI display
   static const List<Map<String, dynamic>> _energyOptions = [
-    {'emoji': '⚡', 'level': 'High', 'color': Colors.orange},
-    {'emoji': '🔋', 'level': 'Medium', 'color': Colors.blue},
-    {'emoji': '🪫', 'level': 'Low', 'color': Colors.grey},
+    {'emoji': AppEmoji.energyHigh, 'level': 'High', 'color': Colors.orange},
+    {'emoji': AppEmoji.energyMedium, 'level': 'Medium', 'color': Colors.blue},
+    {'emoji': AppEmoji.energyLow, 'level': 'Low', 'color': Colors.grey},
   ];
 
   /// Method: Updates selected mood and rebuilds UI via setState.
@@ -265,7 +266,8 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                 ),
               ],
             ),
-            child: Padding(
+            // Scrolls on a short screen, so the buttons can always be reached
+            child: SingleChildScrollView(
               padding: EdgeInsets.all(dialogPadding),
               child: Column(
                 mainAxisSize:
@@ -403,37 +405,41 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                                     ]
                                   : null,
                             ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                // Emoji display - responsive size
-                                Text(
-                                  option['emoji'],
-                                  style: TextStyle(
-                                      fontSize: isMobile
-                                          ? 32
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Column(
+                                  children: [
+                                    // Emoji display - responsive size
+                                    Emoji3D(
+                                      option['emoji'],
+                                      size: isMobile
+                                          ? 48
                                           : isTablet
-                                              ? 36
-                                              : 40),
+                                              ? 52
+                                              : 56,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    // Mood label text
+                                    Text(
+                                      option['mood'],
+                                      style:
+                                          theme.textTheme.labelMedium?.copyWith(
+                                        // Conditional: use mood color if selected, gray if disabled
+                                        color: isSelected
+                                            ? option['color']
+                                            : (isEnabled
+                                                ? theme.colorScheme.onSurface
+                                                : theme.colorScheme.onSurface
+                                                    .withValues(alpha: 0.5)),
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 6),
-                                // Mood label text
-                                Text(
-                                  option['mood'],
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    // Conditional: use mood color if selected, gray if disabled
-                                    color: isSelected
-                                        ? option['color']
-                                        : (isEnabled
-                                            ? theme.colorScheme.onSurface
-                                            : theme.colorScheme.onSurface
-                                                .withValues(alpha: 0.5)),
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -479,10 +485,10 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                               child: Container(
                                 padding: EdgeInsets.symmetric(
                                     vertical: isMobile
-                                        ? 16
+                                        ? 12
                                         : isTablet
-                                            ? 18
-                                            : 20),
+                                            ? 14
+                                            : 16),
                                 decoration: BoxDecoration(
                                   // Conditional: thicker border and colored if selected
                                   border: Border.all(
@@ -534,14 +540,13 @@ class _MoodCheckInDialogState extends State<MoodCheckInDialog> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     // Emoji display - responsive size
-                                    Text(
+                                    Emoji3D(
                                       option['emoji'],
-                                      style: TextStyle(
-                                          fontSize: isMobile
-                                              ? 24
-                                              : isTablet
-                                                  ? 26
-                                                  : 28),
+                                      size: isMobile
+                                          ? 38
+                                          : isTablet
+                                              ? 40
+                                              : 42,
                                     ),
                                     const SizedBox(height: 6),
                                     // Energy level label text

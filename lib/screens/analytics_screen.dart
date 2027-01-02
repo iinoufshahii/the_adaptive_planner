@@ -17,6 +17,7 @@ import '../Service/productivity_analysis_service.dart';
 import '../Service/task_service.dart';
 import '../utils/live_value.dart';
 import '../Widgets/Responsive_widget.dart';
+import '../Widgets/emoji_3d.dart';
 import '../Widgets/liquid_glass.dart';
 
 /// Analytics screen displaying productivity patterns and task completion stats.
@@ -717,25 +718,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 leftTitles: AxisTitles(
                                   sideTitles: SideTitles(
                                     showTitles: true,
+                                    reservedSize: 32,
                                     getTitlesWidget: (value, meta) {
-                                      const labels = [
-                                        '',
-                                        '😢',
-                                        '😰',
-                                        '😠',
-                                        '😐',
-                                        '😌',
-                                        '😊'
-                                      ];
-                                      final idx = value.toInt();
-                                      if (value != idx ||
+                                      final idx = value.toInt() - 1;
+                                      if (value != value.toInt() ||
                                           idx < 0 ||
-                                          idx >= labels.length) {
-                                        return const Text('');
+                                          idx >= moodOrder.length) {
+                                        return const SizedBox.shrink();
                                       }
-                                      return Text(
-                                        labels[idx],
-                                        style: theme.textTheme.labelSmall,
+                                      return Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Emoji3D(
+                                          AppEmoji.forMood(moodOrder[idx]),
+                                          size: 22,
+                                          label: moodOrder[idx],
+                                        ),
                                       );
                                     },
                                   ),

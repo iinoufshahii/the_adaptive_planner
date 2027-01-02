@@ -28,6 +28,7 @@ import 'settings_screen.dart';
 import 'task_detail_page.dart';
 import 'task_list_screen.dart';
 import '../utils/live_value.dart';
+import '../Widgets/emoji_3d.dart';
 import '../Widgets/liquid_glass.dart';
 
 /// Main dashboard StatefulWidget managing app navigation and screen lifecycle.
@@ -349,7 +350,8 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                 debugPrint('Mood check-in completed');
                 showFloatingBottomDialog(
                   context,
-                  message: 'Mood logged successfully! 😊',
+                  message: 'Mood logged successfully!',
+                  emoji: AppEmoji.happy,
                   type: AppMessageType.success,
                 );
               },
@@ -669,12 +671,20 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
                     tasks.where((t) => !t.isCompleted).take(3).toList();
 
                 if (incompleteTasks.isEmpty) {
-                  return Text(
-                    'No pending tasks. Great job! 🎉',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: onSurface.withValues(alpha: 0.6),
-                    ),
+                  return Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'No pending tasks. Great job!',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: onSurface.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Emoji3D(AppEmoji.party, size: 26),
+                    ],
                   );
                 }
 
@@ -800,37 +810,14 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
       stream: _dataFor(user).mood.stream,
       builder: (context, snapshot) {
         // Initialize defaults: thinking face emoji, generic prompt
-        String emoji = '🤔';
+        var emoji = AppEmoji.thinking;
         String headline = 'How are you feeling?';
         String subtitle = 'Tap to log today\'s mood';
 
         // Conditional: If mood data exists, map mood text to emoji and update headline
         if (snapshot.hasData && snapshot.data != null) {
           final entry = snapshot.data!;
-          final mood = entry.mood.toLowerCase();
-
-          // Switch statement: Maps mood string to corresponding emoji
-          // Use case: Display visually appropriate emoji for user's current mood
-          switch (mood) {
-            case 'happy':
-              emoji = '😊';
-              break;
-            case 'neutral':
-              emoji = '😐';
-              break;
-            case 'sad':
-              emoji = '😔';
-              break;
-            case 'angry':
-              emoji = '😠';
-              break;
-            case 'stressed':
-              emoji = '😩';
-              break;
-            case 'calm':
-              emoji = '🧘';
-              break;
-          }
+          emoji = AppEmoji.forMood(entry.mood);
           // Update headline to show current mood
           headline = 'Feeling ${entry.mood}';
           subtitle = 'Tap to update your mood';
@@ -848,16 +835,14 @@ class _HomeScreenContentState extends State<HomeScreenContent> {
             child: Row(
               children: [
                 // Mood emoji: Large display (40-56px depending on device)
-                Text(
+                Emoji3D(
                   emoji,
-                  style: TextStyle(
-                    // Responsive sizing: Larger for web/tablet, smaller for mobile
-                    fontSize: ResponsiveUtils.isWeb(context)
-                        ? 56
-                        : ResponsiveUtils.isTablet(context)
-                            ? 48
-                            : 40,
-                  ),
+                  // Responsive sizing: Larger for web/tablet, smaller for mobile
+                  size: ResponsiveUtils.isWeb(context)
+                      ? 64
+                      : ResponsiveUtils.isTablet(context)
+                          ? 56
+                          : 48,
                 ),
                 // Horizontal spacer: Separate emoji from text
                 SizedBox(

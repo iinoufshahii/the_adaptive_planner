@@ -52,6 +52,7 @@ flutter:
     - assets/images/illustrationNOBG.png
     - assets/images/Here.png
     - assets/images/Forgot.png
+    - assets/emoji/
 
   # The real weights, so bold text is not a thickened copy of regular
   fonts:
