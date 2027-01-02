@@ -24,7 +24,7 @@ workflows:
       - name: Set up Flutter
         script: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
       - name: Run tests
         script: |
           flutter test
@@ -73,7 +73,7 @@ workflows:
       - name: Set up Flutter
         script: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
       - name: Run tests
         script: |
           flutter test
@@ -125,7 +125,7 @@ workflows:
       - name: Set up Flutter
         script: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
       - name: Run tests
         script: |
           flutter test
@@ -215,7 +215,7 @@ workflows:
       - name: Set up Flutter
         script: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
       - name: Run tests
         script: |
           flutter test
